@@ -1,0 +1,182 @@
+import { describe, expect, it } from "vitest";
+import { formatMoney, parseAmount, percentChange, sumMoney, toCents } from "../money";
+import { savingsPlan } from "./goals";
+import { budgetLine, budgetStatus } from "./budget";
+import { allocateBudget, compoundGrowth } from "./calculators";
+import { bestStreak, currentPeriod, currentStreak, periodAmount, targetTotal } from "./challenges";
+import { occurrencesBetween } from "./recurrence";
+import { allowanceStatus } from "./allowance";
+import { generateInsights } from "./insights";
+
+const d = (s: string) => new Date(s + "T12:00:00");
+
+describe("money", () => {
+  it("sums without floating point drift", () => {
+    expect(sumMoney([0.1, 0.2])).toBe(0.3);
+    expect(sumMoney(["150.50", 49.5, "0.01"])).toBe(200.01);
+    expect(toCents("1234.56")).toBe(123456);
+  });
+  it("formats PHP", () => {
+    expect(formatMoney(1234.5)).toBe("₱1,234.50");
+    expect(formatMoney(-20)).toBe("-₱20.00");
+    expect(formatMoney(5, "PHP", { signed: true })).toBe("+₱5.00");
+  });
+  it("parses user input", () => {
+    expect(parseAmount("1,250.50")).toBe(1250.5);
+    expect(parseAmount("₱ 99")).toBe(99);
+    expect(parseAmount("0")).toBeNull();
+    expect(parseAmount("12.345")).toBeNull();
+    expect(parseAmount("abc")).toBeNull();
+  });
+  it("percent change", () => {
+    expect(percentChange(85, 100)).toBeCloseTo(-15);
+    expect(percentChange(10, 0)).toBeNull();
+    expect(percentChange(0, 0)).toBe(0);
+  });
+});
+
+describe("savingsPlan", () => {
+  it("computes required daily / weekly / monthly savings", () => {
+    const p = savingsPlan(10000, 4000, "2026-12-31", d("2026-12-01"));
+    expect(p.remaining).toBe(6000);
+    expect(p.percent).toBe(40);
+    expect(p.daysLeft).toBe(30);
+    expect(p.perDay).toBe(200);
+    expect(p.weeksLeft).toBe(5);
+    expect(p.perWeek).toBe(1200);
+    expect(p.monthsLeft).toBe(1);
+    expect(p.perMonth).toBe(6000);
+  });
+  it("rounds up to the centavo so the plan reaches the target", () => {
+    const p = savingsPlan(100, 0, "2026-12-04", d("2026-12-01"));
+    expect(p.perDay).toBe(33.34);
+    expect((p.perDay ?? 0) * 3).toBeGreaterThanOrEqual(100);
+  });
+  it("handles reached and overdue goals", () => {
+    expect(savingsPlan(100, 150, null).reached).toBe(true);
+    expect(savingsPlan(100, 150, null).percent).toBe(100);
+    const o = savingsPlan(100, 10, "2026-11-01", d("2026-12-01"));
+    expect(o.overdue).toBe(true);
+    expect(o.perDay).toBeNull();
+  });
+});
+
+describe("budget", () => {
+  it("classifies status thresholds", () => {
+    expect(budgetStatus(69.9)).toBe("healthy");
+    expect(budgetStatus(70)).toBe("warning");
+    expect(budgetStatus(89.99)).toBe("warning");
+    expect(budgetStatus(90)).toBe("critical");
+    expect(budgetStatus(99.9)).toBe("critical");
+    expect(budgetStatus(100)).toBe("exceeded");
+  });
+  it("computes a budget line", () => {
+    const l = budgetLine(3000, 2250);
+    expect(l.remaining).toBe(750);
+    expect(l.percent).toBe(75);
+    expect(l.status).toBe("warning");
+    expect(budgetLine(0, 10).status).toBe("exceeded");
+  });
+});
+
+describe("calculators", () => {
+  it("allocates 50/30/20 and keeps the total exact", () => {
+    const a = allocateBudget(20000, 50, 30, 20);
+    expect(a).toMatchObject({ needs: 10000, wants: 6000, savings: 4000, valid: true });
+    const b = allocateBudget(333.33, 50, 30, 20);
+    expect(sumMoney([b.needs, b.wants, b.savings])).toBe(333.33);
+    expect(allocateBudget(1000, 50, 30, 30).valid).toBe(false);
+  });
+  it("estimates compound growth", () => {
+    const rows = compoundGrowth(1000, 0, 12, 1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].balance).toBeCloseTo(1126.83, 2); // 1000 * 1.01^12
+    const noInterest = compoundGrowth(0, 500, 0, 2);
+    expect(noInterest[1].balance).toBe(12000);
+    expect(noInterest[1].interest).toBe(0);
+  });
+});
+
+describe("challenges", () => {
+  const c = { cadence: "weekly" as const, total_periods: 52, base_amount: 10, amount_mode: "incremental" as const, start_date: "2026-01-05" };
+  it("computes amounts", () => {
+    expect(periodAmount(c, 3)).toBe(30);
+    expect(targetTotal(c)).toBe(13780);
+    expect(targetTotal({ ...c, amount_mode: "fixed" })).toBe(520);
+  });
+  it("computes current period and streaks", () => {
+    expect(currentPeriod(c, d("2026-01-05"))).toBe(1);
+    expect(currentPeriod(c, d("2026-01-12"))).toBe(2);
+    expect(currentPeriod(c, d("2025-12-31"))).toBe(0);
+    expect(currentPeriod(c, d("2030-01-01"))).toBe(52);
+    const daily = { ...c, cadence: "daily" as const, total_periods: 30, start_date: "2026-12-01" };
+    // today is day 6, not yet checked in → streak counts days 3..5
+    expect(currentStreak(daily, [{ period_index: 1 }, { period_index: 3 }, { period_index: 4 }, { period_index: 5 }], d("2026-12-06"))).toBe(3);
+    expect(currentStreak(daily, [{ period_index: 6 }, { period_index: 5 }], d("2026-12-06"))).toBe(2);
+    expect(currentStreak(daily, [{ period_index: 3 }], d("2026-12-06"))).toBe(0);
+    expect(bestStreak([{ period_index: 1 }, { period_index: 2 }, { period_index: 5 }, { period_index: 6 }, { period_index: 7 }])).toBe(3);
+  });
+});
+
+describe("recurrence", () => {
+  it("projects monthly bills, clamping month ends", () => {
+    expect(occurrencesBetween("2026-01-31", "monthly", null, "2026-01-01", "2026-04-30")).toEqual([
+      "2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30",
+    ]);
+  });
+  it("handles weekly, custom and one-time", () => {
+    expect(occurrencesBetween("2026-12-01", "weekly", null, "2026-12-05", "2026-12-20")).toEqual(["2026-12-08", "2026-12-15"]);
+    expect(occurrencesBetween("2026-12-01", "custom", 10, "2026-12-01", "2026-12-31")).toEqual(["2026-12-01", "2026-12-11", "2026-12-21", "2026-12-31"]);
+    expect(occurrencesBetween("2026-12-10", "once", null, "2026-12-01", "2026-12-31")).toEqual(["2026-12-10"]);
+  });
+});
+
+describe("allowance", () => {
+  it("computes remaining allowance and a daily limit", () => {
+    const tx = [
+      { amount: 1000, type: "income" as const, date: "2026-12-07" },
+      { amount: 200, type: "expense" as const, date: "2026-12-07" },
+      { amount: 100, type: "expense" as const, date: "2026-12-09" },
+    ];
+    // week of Mon Dec 7 – Sun Dec 13; today Wed Dec 9 → 5 days left
+    const s = allowanceStatus(tx, "week", d("2026-12-09"));
+    expect(s.received).toBe(1000);
+    expect(s.spent).toBe(300);
+    expect(s.remaining).toBe(700);
+    expect(s.daysLeft).toBe(5);
+    expect(s.dailyLimit).toBe(160); // (1000 - 200) / 5
+    expect(s.spentToday).toBe(100);
+  });
+});
+
+describe("insights", () => {
+  it("compares spending like-for-like and finds the top category", () => {
+    const insights = generateInsights({
+      today: d("2026-12-10"),
+      format: (n) => formatMoney(n),
+      contributions: [],
+      goals: [{ name: "Emergency Fund", target_amount: 1000, current_amount: 850, status: "active" }],
+      transactions: [
+        { amount: 1000, type: "expense", category: "Food and Dining", date: "2026-11-05" },
+        { amount: 5000, type: "expense", category: "Shopping", date: "2026-11-20" }, // outside like-for-like window
+        { amount: 850, type: "expense", category: "Food and Dining", date: "2026-12-04" },
+      ],
+    });
+    const ids = insights.map((i) => i.id);
+    expect(insights.find((i) => i.id === "spend-change")?.title).toBe("You spent 15% less than last month");
+    expect(insights.find((i) => i.id === "top-category")?.title).toBe("Food and Dining is your highest spending category");
+    expect(ids).toContain("goal-near");
+  });
+});
+
+import { toCSV } from "../csv";
+describe("csv", () => {
+  it("escapes and neutralises formulas", () => {
+    const csv = toCSV([{ a: 'He said "hi", ok', b: 12.5, c: "=SUM(A1)" }], [
+      { header: "A", value: (r) => r.a },
+      { header: "B", value: (r) => r.b },
+      { header: "C", value: (r) => r.c },
+    ]);
+    expect(csv).toBe('﻿A,B,C\r\n"He said ""hi"", ok",12.5,\'=SUM(A1)');
+  });
+});
