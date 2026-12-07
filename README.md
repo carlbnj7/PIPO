@@ -1,6 +1,6 @@
-# IPON — Save Smart. Spend Wisely. Live Better.
+# PIPO — Save Smart. Spend Wisely. Live Better.
 
-IPON is a personal finance, budgeting and savings web app made for Filipinos. It uses PHP (₱) by default. Its mascot is **PIPO**, an original animated piggy bank who cheers you on and never shames you for spending.
+PIPO is a personal finance, budgeting and savings app made for Filipinos, installable on Android as an app (PWA). It uses PHP (₱) by default. It is named after its mascot **PIPO**, an original animated piggy bank who cheers you on and never shames you for spending.
 
 The app is complete and runs on a real backend. Your data lives in your own Supabase Postgres database, and Row Level Security keeps each user's data separate. Every button saves, updates or deletes real records.
 
@@ -19,10 +19,14 @@ The app is complete and runs on a real backend. Your data lives in your own Supa
 | **Money calendar** | A monthly view of income, spending, savings and bill due dates, day by day. |
 | **Calculators** | 50/30/20 budget split, savings goal planner and compound-growth estimator. |
 | **Smart insights** | Rule-based insights computed from your own data. Each one explains how it was calculated. No AI service is used or implied. |
-| **Notifications** | Budget alerts, bill reminders, goal milestones and challenge updates. You can mark them read or unread and delete them. |
+| **Notifications** | Budget alerts, bill reminders, goal milestones and challenge updates, in the app and as **real phone notifications** (Web Push), even when PIPO is closed. A daily job sends bill reminders at 8 AM Manila time. |
 | **Settings** | Profile and avatar, currency, date format, theme (light, dark or system), hide-amounts privacy mode, notification preferences, password change, full data export (JSON and CSV), and account deletion. |
 
-Responsive layout: a collapsible sidebar on desktop, and a bottom navigation bar with a quick-add button on mobile. The app is accessible (keyboard navigation, labelled controls, color is never the only signal) and respects reduced-motion settings.
+**Installable app (PWA), built mainly for Android.** Install from Chrome for a home-screen icon, full-screen launch, app shortcuts (long-press the icon: Add expense, Add income, Goals, Bills), an offline screen and in-app update prompts.
+
+**Liquid glass design.** Frosted, translucent surfaces over soft ambient light. The floating bottom bar bends what scrolls under it like a glass lens (Chromium/Android). Glass can be turned off per device in Settings → Preferences, and it switches off automatically when the OS asks for reduced transparency.
+
+Responsive layout: a collapsible floating sidebar on desktop, and a floating bottom navigation bar with a quick-add button on mobile. The app is accessible (keyboard navigation, labelled controls, color is never the only signal) and respects reduced-motion settings.
 
 ## Tech stack
 
@@ -51,8 +55,8 @@ Money is stored as `NUMERIC(14,2)` and never as a floating-point number. Calcula
 Requirements: **Node.js 20+** and a free **Supabase** account.
 
 ```bash
-git clone https://github.com/carlbnj7/PIPO.git ipon
-cd ipon
+git clone https://github.com/carlbnj7/PIPO.git pipo
+cd pipo
 npm install
 cp .env.example .env.local   # then fill in the values (see below)
 npm run dev                  # http://localhost:3000
@@ -71,7 +75,7 @@ npm test           # unit tests
 ## Supabase setup
 
 1. **Create a project** at <https://supabase.com/dashboard> (free tier).
-2. **Run the migration.** Open **SQL Editor → New query**, paste the full contents of `supabase/migrations/20261206000000_initial_schema.sql` and click **Run**.
+2. **Run the migrations, in order.** Open **SQL Editor → New query**, paste the full contents of `supabase/migrations/20261206000000_initial_schema.sql` and click **Run**. Then do the same with `supabase/migrations/20261206010000_push_notifications.sql`.
    This creates all tables, RLS policies, triggers, RPC functions and the `avatars` storage bucket.
    If you use the Supabase CLI, `supabase link` followed by `supabase db push` does the same.
 3. **Get your keys** from **Project Settings → API**:
@@ -94,14 +98,58 @@ npm test           # unit tests
 | `NEXT_PUBLIC_SUPABASE_URL` | browser + server | Your Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser + server | Safe to expose. RLS protects every table. |
 | `NEXT_PUBLIC_SITE_URL` | auth email links | Your app's public URL, with no trailing slash |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | browser | Optional, for phone notifications. Public half of the VAPID key pair. |
+| `VAPID_PRIVATE_KEY` | server only | Optional, for phone notifications. Never prefix with `NEXT_PUBLIC_`. |
+| `PUSH_DISPATCH_SECRET` | server only | Optional. Shared secret between the database and `/api/push/dispatch`. |
+| `VAPID_SUBJECT` | server only | Optional contact for push services (`mailto:` or `https:`). Defaults to the site URL. |
 
-IPON **does not use the service-role key**. Never add it to this app, and never give it a `NEXT_PUBLIC_` prefix. Account deletion runs through a narrowly scoped `security definer` function that can only delete the calling user.
+PIPO **does not use the service-role key**. Never add it to this app, and never give it a `NEXT_PUBLIC_` prefix. Account deletion runs through a narrowly scoped `security definer` function that can only delete the calling user.
+
+## Phone notifications (optional, free)
+
+PIPO sends real system notifications with the open Web Push standard. No paid service, no Firebase project, no Supabase secret key:
+
+```
+new notification row ──trigger──► pg_net ──► POST /api/push/dispatch (shared secret) ──► Web Push ──► phone
+pg_cron, daily 08:00 Asia/Manila ──► bill reminders + monthly summary for every user
+```
+
+1. Run the second migration (`…_push_notifications.sql`). It enables `pg_net`, creates the `push_subscriptions` table and schedules the daily job with `pg_cron`. If the job isn't created, enable **pg_cron** under **Database → Extensions** and run the migration's last `do $$ … $$` block again.
+2. Generate keys once:
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+   ```bash
+   openssl rand -hex 32
+   ```
+3. Add `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `PUSH_DISPATCH_SECRET` (the random hex) to Vercel, then **Redeploy**.
+4. Tell the database where to send pushes. In the **SQL Editor**, with your own URL and the same secret:
+   ```sql
+   insert into private.push_config (dispatch_url, secret)
+   values ('https://YOUR-APP.vercel.app/api/push/dispatch', 'THE-SAME-SECRET')
+   on conflict (id) do update set dispatch_url = excluded.dispatch_url, secret = excluded.secret;
+   ```
+5. On your phone, open PIPO and go to **Settings → Notifications**. Turn on **Phone notifications** and tap **Send a test notification**.
+
+Notes:
+- Android (Chrome, Edge, Samsung Internet) works in the browser and in the installed app. iPhone (iOS 16.4+) works only after **Share → Add to Home Screen**.
+- Each category (budget, bills, goals, challenges, monthly summary) follows the switches in Settings.
+- Signing out removes the device's registration, so a shared phone never gets the previous user's alerts.
+- Dead registrations are cleaned up automatically. Push failures never block saving data.
+
+## Install on Android
+
+1. Open your PIPO URL in **Chrome**.
+2. Tap **Install** on the dashboard card (or ⋮ → **Install app** / **Add to Home screen**).
+3. Launch PIPO from the home screen: it opens full screen like a native app. Long-press the icon for shortcuts.
+
+New versions install in the background; PIPO shows an **Update** button when one is ready.
 
 ## Deploying to Vercel
 
 1. Push this repository to GitHub.
 2. In Vercel, choose **Add New → Project** and import the repository. The framework is detected as Next.js.
-3. Add the three environment variables above under **Settings → Environment Variables**. Set `NEXT_PUBLIC_SITE_URL` to your Vercel production URL.
+3. Add the environment variables above under **Settings → Environment Variables** (the three Supabase/site ones are required; the push ones are optional). Set `NEXT_PUBLIC_SITE_URL` to your Vercel production URL.
 4. Click **Deploy**.
 5. Back in Supabase, set the **Site URL** to the Vercel URL and add `https://YOUR-APP.vercel.app/auth/callback` to the **Redirect URLs**.
 
@@ -114,6 +162,8 @@ IPON **does not use the service-role key**. Never add it to this app, and never 
 - CSV exports are protected against spreadsheet formula injection.
 - Next.js middleware refreshes the session and protects every app route. The server double-checks access as well.
 - Security headers are set: no framing, nosniff and a strict referrer policy.
+- The service worker never caches financial data or Supabase responses. Only built assets, icons and the offline page are cached on the device.
+- Push subscriptions are owner-only (RLS). The dispatch endpoint requires a shared secret, and the database config holding it lives in a private schema that the API can't reach.
 
 ## Project structure
 
@@ -122,6 +172,7 @@ src/
   app/                 routes (landing, auth, onboarding, (app)/* feature pages)
   components/
     pipo/              PIPO mascot (SVG + Framer Motion), messages, overlay provider
+    pwa/               install prompt, service-worker registration, push controls, glass settings
     layout/            app shell, sidebar, bottom nav, notifications bell, user menu
     finance/           shared finance UI (amount, stat card, empty state…)
     charts/            Recharts wrappers with a colorblind-checked palette

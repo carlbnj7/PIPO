@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { format } from "date-fns";
-import { Camera, Download, EyeOff, KeyRound, Loader2, Monitor, Moon, ShieldAlert, Sun, Trash2 } from "lucide-react";
+import { Camera, Download, EyeOff, Smartphone, Sparkles, KeyRound, Loader2, Monitor, Moon, ShieldAlert, Sun, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +20,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { PageHeader } from "@/components/finance/page-header";
 import { AmountInput } from "@/components/finance/amount-input";
 import { Pipo } from "@/components/pipo/pipo";
+import { PushSettingsCard } from "@/components/pwa/push-controls";
+import { useGlassPreference } from "@/components/pwa/glass-preference";
+import { usePwa } from "@/components/pwa/pwa-provider";
 import { useSession } from "@/components/session-provider";
 import { createClient } from "@/lib/supabase/client";
 import { CURRENCIES, parseAmount, money } from "@/lib/money";
@@ -102,7 +105,7 @@ function ProfileTab() {
     <Card>
       <CardHeader>
         <CardTitle>Profile</CardTitle>
-        <CardDescription>How you appear in IPON.</CardDescription>
+        <CardDescription>How you appear in PIPO.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="mb-6 flex items-center gap-4">
@@ -155,6 +158,8 @@ function ProfileTab() {
 
 function PreferencesTab() {
   const { prefs, updatePrefs } = useSession();
+  const [glass, setGlass] = useGlassPreference();
+  const { canInstall, install, standalone } = usePwa();
   const set = (patch: Partial<UserPreferences>) => updatePrefs(patch).then(() => toast.success("Preferences saved"));
   const themes: { v: ThemePref; label: string; icon: typeof Sun }[] = [
     { v: "light", label: "Light", icon: Sun },
@@ -191,13 +196,30 @@ function PreferencesTab() {
                 role="radio"
                 aria-checked={prefs.theme === t.v}
                 onClick={() => set({ theme: t.v })}
-                className={cn("flex flex-col items-center gap-1.5 rounded-xl border p-3 text-sm font-medium transition-colors", prefs.theme === t.v ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted")}
+                className={cn("flex flex-col items-center gap-1.5 rounded-xl border p-3 text-sm font-medium transition-colors", prefs.theme === t.v ? "border-primary bg-primary/10 text-primary" : "glass-btn")}
               >
                 <t.icon className="h-5 w-5" /> {t.label}
               </button>
             ))}
           </div>
         </div>
+        <Row label="Liquid glass effects" description="Frosted, see-through surfaces. Turn off on older phones for smoother scrolling. Saved on this device." htmlFor="pr-glass">
+          <Switch id="pr-glass" checked={glass} onCheckedChange={setGlass} />
+        </Row>
+        {(canInstall || standalone) && (
+          <div className="flex items-center gap-3 rounded-2xl border border-foreground/[0.06] p-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">{standalone ? <Sparkles className="h-5 w-5" /> : <Smartphone className="h-5 w-5" />}</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold">{standalone ? "You're using the PIPO app" : "Install the PIPO app"}</p>
+              <p className="text-xs text-muted-foreground">{standalone ? "Installed on this device." : "Home screen icon, full screen, faster loading."}</p>
+            </div>
+            {canInstall && (
+              <Button size="sm" onClick={() => install()}>
+                <Download /> Install
+              </Button>
+            )}
+          </div>
+        )}
         <Field label="Date format" htmlFor="pr-date">
           <Select value={prefs.date_format} onValueChange={(v) => set({ date_format: v as DateFormatPref })}>
             <SelectTrigger id="pr-date">
@@ -230,9 +252,11 @@ function NotificationsTab() {
     <Card>
       <CardHeader>
         <CardTitle>Notification preferences</CardTitle>
-        <CardDescription>Only the alerts you want. In-app only — no emails or texts.</CardDescription>
+        <CardDescription>Only the alerts you want: in the app and, if you turn it on, on your phone. No emails or texts.</CardDescription>
       </CardHeader>
       <CardContent className="max-w-lg">
+        <PushSettingsCard />
+        <p className="mb-1 mt-5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">What to notify me about</p>
         {items.map((i, idx) => (
           <React.Fragment key={i.key}>
             {idx > 0 && <Separator />}
@@ -300,10 +324,10 @@ function PrivacyTab() {
         if (r.error) throw r.error;
         data[tables[i]] = r.data;
       });
-      downloadFile(`ipon-data-${todayISO()}.json`, JSON.stringify(data, null, 2), "application/json");
+      downloadFile(`pipo-data-${todayISO()}.json`, JSON.stringify(data, null, 2), "application/json");
       const txs = (data.transactions as Transaction[]) ?? [];
       downloadFile(
-        `ipon-transactions-${todayISO()}.csv`,
+        `pipo-transactions-${todayISO()}.csv`,
         toCSV(txs, [
           { header: "Date", value: (t) => t.date },
           { header: "Title", value: (t) => t.title },
@@ -387,7 +411,7 @@ function PrivacyTab() {
       <Card>
         <CardHeader>
           <CardTitle>Your data</CardTitle>
-          <CardDescription>Download everything IPON stores about you (JSON + transactions CSV).</CardDescription>
+          <CardDescription>Download everything PIPO stores about you (JSON + transactions CSV).</CardDescription>
         </CardHeader>
         <CardContent>
           <Button variant="outline" onClick={exportData} loading={exporting}>
@@ -416,7 +440,7 @@ function PrivacyTab() {
             <div className="mb-2 flex justify-center">
               <Pipo mood="worried" size={90} />
             </div>
-            <DialogTitle>Delete your IPON account?</DialogTitle>
+            <DialogTitle>Delete your PIPO account?</DialogTitle>
             <DialogDescription>
               All transactions, goals, budgets, bills, challenges and notifications will be permanently deleted. Consider exporting your data first.
             </DialogDescription>
@@ -455,7 +479,7 @@ export function SettingsView() {
           router.replace(`/settings?tab=${v}`, { scroll: false });
         }}
       >
-        <TabsList className="h-auto flex-wrap">
+        <TabsList className="scrollbar-none max-w-full justify-start overflow-x-auto">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="preferences">Preferences</TabsTrigger>
           <TabsTrigger value="notifications">Notifications</TabsTrigger>

@@ -123,7 +123,7 @@ export function OnboardingWizard({ userId, defaultName }: { userId: string; defa
           if (error) throw error;
           goalId = g.id;
         }
-        // Money saved before using IPON: tracked as savings, not taken from cash balance.
+        // Money saved before using PIPO: tracked as savings, not taken from cash balance.
         const { error } = await supabase
           .from("savings_contributions")
           .insert({ goal_id: goalId, amount: initial, kind: "deposit", date: todayISO(), note: "Initial savings", from_balance: false });
@@ -136,7 +136,7 @@ export function OnboardingWizard({ userId, defaultName }: { userId: string; defa
         .eq("id", userId);
       if (profileError) throw profileError;
 
-      toast.success(`Welcome to IPON, ${data.name.trim().split(" ")[0]}!`);
+      toast.success(`Welcome to PIPO, ${data.name.trim().split(" ")[0]}!`);
       router.replace("/dashboard?welcome=1");
       router.refresh();
     } catch (e) {
@@ -173,7 +173,7 @@ export function OnboardingWizard({ userId, defaultName }: { userId: string; defa
               {step === 0 && (
                 <div className="grid gap-4">
                   <div>
-                    <h1 className="text-xl font-bold">Welcome to IPON</h1>
+                    <h1 className="text-xl font-bold">Welcome to PIPO</h1>
                     <p className="text-sm text-muted-foreground">Let&apos;s set things up. It only takes a minute.</p>
                   </div>
                   <Field label="Full name" htmlFor="name">

@@ -5,7 +5,7 @@ import { motion, useReducedMotion, type TargetAndTransition, type Transition } f
 import { cn } from "@/lib/utils";
 
 /**
- * PIPO — IPON's piggy bank mascot.
+ * PIPO — the app's piggy bank mascot.
  *
  * One SVG character, many states. Every page uses this component so PIPO
  * always looks exactly the same; only expression (mood) and motion (action)
@@ -190,7 +190,11 @@ function PipoImpl({
 }: PipoProps) {
   const pid = "pipo" + React.useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const prefersReduced = useReducedMotion();
-  const animated = !still && !prefersReduced;
+  // Server HTML can't know the user's motion preference: render the still pose until mounted,
+  // so server and first client render match (no hydration mismatch), then start animating.
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+  const animated = mounted && !still && !prefersReduced;
   const [blink, setBlink] = React.useState(false);
 
   // Occasional natural blinking
@@ -323,8 +327,9 @@ function PipoImpl({
         ry={8}
         fill="#0F172A"
         opacity={0.12}
-        animate={animated && (action === "idle" || action === "wave") ? { rx: [64, 58, 64], opacity: [0.12, 0.09, 0.12] } : undefined}
-        transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+        style={{ transformBox: "fill-box", transformOrigin: "center" }}
+        animate={animated && (action === "idle" || action === "wave") ? { scaleX: [1, 0.9, 1], opacity: [0.12, 0.09, 0.12] } : { scaleX: 1, opacity: 0.12 }}
+        transition={animated && (action === "idle" || action === "wave") ? { duration: 2.6, repeat: Infinity, ease: "easeInOut" } : { duration: 0.3 }}
       />
 
       <motion.g

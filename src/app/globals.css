@@ -6,7 +6,7 @@
 
 @layer base {
   :root {
-    /* IPON palette — background #F8FAFC, text #0F172A / #64748B, primary #10B981 */
+    /* PIPO palette — background #F8FAFC, text #0F172A / #64748B, primary #10B981 */
     --background: 210 40% 98%;
     --foreground: 222 47% 11%;
     --card: 0 0% 100%;
@@ -32,6 +32,16 @@
     --expense: 0 72% 56%;
     --radius: 0.875rem;
     --chart-grid: 214 32% 91%;
+
+    /* Liquid glass */
+    --glass-tint: 0 0% 100%;
+    --glass-alpha: 0.58;
+    --glass-strong-alpha: 0.74;
+    --glass-edge: 0 0% 100% / 0.75;
+    --glass-sheen: rgba(255, 255, 255, 0.55);
+    --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.35);
+    --glass-drop: 0 1px 1px rgba(15, 23, 42, 0.03), 0 12px 32px -14px rgba(6, 78, 59, 0.22);
+    --glass-outline: 0 0 0 1px rgba(15, 23, 42, 0.05);
   }
 
   .dark {
@@ -59,6 +69,15 @@
     --income: 160 72% 48%;
     --expense: 0 80% 66%;
     --chart-grid: 217 33% 17%;
+
+    --glass-tint: 222 40% 12%;
+    --glass-alpha: 0.5;
+    --glass-strong-alpha: 0.72;
+    --glass-edge: 0 0% 100% / 0.09;
+    --glass-sheen: rgba(255, 255, 255, 0.07);
+    --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+    --glass-drop: 0 14px 36px -16px rgba(0, 0, 0, 0.7);
+    --glass-outline: 0 0 0 1px rgba(0, 0, 0, 0.25);
   }
 
   * {
@@ -74,6 +93,27 @@
     font-feature-settings: "cv11", "ss01";
   }
 
+  /* Soft ambient light behind the glass. Static gradients: no blur filter, cheap on phones. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(38rem 30rem at -5% -5%, rgba(16, 185, 129, 0.22), transparent 62%),
+      radial-gradient(32rem 26rem at 105% 8%, rgba(56, 189, 248, 0.16), transparent 62%),
+      radial-gradient(36rem 30rem at 90% 105%, rgba(245, 158, 11, 0.14), transparent 62%),
+      radial-gradient(30rem 28rem at 5% 95%, rgba(236, 72, 153, 0.09), transparent 62%);
+  }
+  .dark body::before {
+    background:
+      radial-gradient(38rem 30rem at -5% -5%, rgba(16, 185, 129, 0.2), transparent 62%),
+      radial-gradient(32rem 26rem at 105% 8%, rgba(14, 165, 233, 0.13), transparent 62%),
+      radial-gradient(36rem 30rem at 90% 105%, rgba(245, 158, 11, 0.08), transparent 62%),
+      radial-gradient(30rem 28rem at 5% 95%, rgba(168, 85, 247, 0.08), transparent 62%);
+  }
+
   .tabular {
     font-variant-numeric: tabular-nums;
   }
@@ -83,12 +123,145 @@
   }
 }
 
+@layer components {
+  /* ---- Liquid glass ------------------------------------------------------
+     .glass-card   content surfaces (no backdrop blur: the ambient light behind
+                   them is static, so a blur would cost GPU and change nothing)
+     .glass        floating chrome that content scrolls under (blurred)
+     .glass-strong menus, sheets and dialogs that carry text (more opaque)
+     .glass-liquid the floating bottom bar; refracts on Chromium (Android)  */
+  .glass-card,
+  .glass,
+  .glass-strong,
+  .glass-liquid {
+    position: relative;
+    isolation: isolate;
+    border: 1px solid hsl(var(--glass-edge));
+    box-shadow: var(--glass-inner), var(--glass-drop), var(--glass-outline);
+  }
+  .glass-card::before,
+  .glass::before,
+  .glass-strong::before,
+  .glass-liquid::before {
+    /* specular sheen from the top-left light source */
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(150deg, var(--glass-sheen) 0%, transparent 38%, transparent 72%, var(--glass-sheen) 140%);
+  }
+  .glass-card {
+    background-color: hsl(var(--glass-tint) / var(--glass-alpha));
+  }
+  .glass {
+    background-color: hsl(var(--glass-tint) / var(--glass-alpha));
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    backdrop-filter: blur(18px) saturate(180%);
+  }
+  .glass-strong {
+    background-color: hsl(var(--glass-tint) / var(--glass-strong-alpha));
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    backdrop-filter: blur(28px) saturate(190%);
+  }
+  .glass-liquid {
+    background-color: hsl(var(--glass-tint) / calc(var(--glass-alpha) + 0.04));
+    -webkit-backdrop-filter: blur(14px) saturate(200%) brightness(1.04);
+    backdrop-filter: blur(14px) saturate(200%) brightness(1.04);
+  }
+  /* Chromium can feed an SVG displacement map to backdrop-filter: real lens refraction. */
+  .liquid-refraction .glass-liquid {
+    backdrop-filter: url(#pipo-liquid) blur(12px) saturate(190%) brightness(1.05);
+  }
+
+  /* Form controls: frosted wells */
+  .glass-input {
+    background-color: hsl(var(--glass-tint) / 0.7);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+  }
+  .dark .glass-input {
+    background-color: hsl(0 0% 100% / 0.04);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Glossy liquid buttons */
+  .liquid-btn {
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 55%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.4),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.08),
+      0 8px 18px -8px hsl(var(--primary) / 0.65);
+  }
+  .glass-btn {
+    background-color: hsl(var(--glass-tint) / 0.55);
+    border: 1px solid hsl(var(--glass-edge));
+    box-shadow: var(--glass-inner), 0 4px 12px -6px rgba(15, 23, 42, 0.14), var(--glass-outline);
+    -webkit-backdrop-filter: blur(12px) saturate(170%);
+    backdrop-filter: blur(12px) saturate(170%);
+  }
+
+  /* Device setting "Glass effects: off", no backdrop support, or OS-level reduced transparency */
+  .no-glass .glass,
+  .no-glass .glass-strong,
+  .no-glass .glass-liquid,
+  .no-glass .glass-btn {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: hsl(var(--card));
+  }
+  .no-glass .glass-card {
+    background-color: hsl(var(--card));
+  }
+  .no-glass body::before {
+    display: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass-strong,
+  .glass-liquid,
+  .glass-btn {
+    background-color: hsl(var(--card));
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-strong,
+  .glass-liquid,
+  .glass-btn,
+  .glass-card {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background-color: hsl(var(--card)) !important;
+  }
+}
+
 @layer utilities {
   .scrollbar-thin {
     scrollbar-width: thin;
   }
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
   .pb-safe {
     padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+  }
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+  .bottom-safe {
+    bottom: max(env(safe-area-inset-bottom), 0.75rem);
+  }
+  .no-callout {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
 }
 

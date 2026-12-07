@@ -36,6 +36,6 @@ export function computeAchievements(i: AchievementInput): Achievement[] {
     { id: "challenger", title: "Challenger", description: "Start a savings challenge", icon: Rocket, unlocked: i.challengesStarted >= 1, progress: p(i.challengesStarted, 1) },
     { id: "streak-7", title: "On Fire", description: "Reach a 7-period challenge streak", icon: Flame, unlocked: i.bestStreak >= 7, progress: p(i.bestStreak, 7) },
     { id: "champion", title: "Challenge Champ", description: "Complete a savings challenge", icon: Trophy, unlocked: i.challengesCompleted >= 1, progress: p(i.challengesCompleted, 1) },
-    { id: "bill-master", title: "Bill Master", description: "Pay 5 bills on IPON", icon: Receipt, unlocked: i.billsPaid >= 5, progress: p(i.billsPaid, 5) },
+    { id: "bill-master", title: "Bill Master", description: "Pay 5 bills on PIPO", icon: Receipt, unlocked: i.billsPaid >= 5, progress: p(i.billsPaid, 5) },
   ];
 }

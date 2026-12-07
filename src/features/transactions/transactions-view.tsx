@@ -87,7 +87,7 @@ export function TransactionsView() {
       { header: "Payment method", value: (t) => paymentLabel(t.payment_method) },
       { header: "Notes", value: (t) => t.notes },
     ]);
-    downloadFile(`ipon-transactions-${todayISO()}.csv`, csv);
+    downloadFile(`pipo-transactions-${todayISO()}.csv`, csv);
   };
 
   const categoryOptions =

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { disablePush } from "@/lib/push";
 import { useRouter } from "next/navigation";
 import { LogOut, Settings, User } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -14,6 +15,8 @@ export function useSignOut() {
   const router = useRouter();
   const qc = useQueryClient();
   return async () => {
+    // Stop this device from receiving the signed-out user's alerts (shared phones).
+    await disablePush().catch(() => {});
     await createClient().auth.signOut();
     qc.clear();
     router.replace("/login");

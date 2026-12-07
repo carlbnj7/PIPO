@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/finance/page-header";
 import { EmptyState } from "@/components/finance/empty-state";
 import { ErrorState } from "@/components/finance/error-state";
 import { ConfirmDialog } from "@/components/finance/confirm-dialog";
+import { PushNudge } from "@/components/pwa/push-controls";
 import { NotificationIcon } from "@/components/notifications/notification-icon";
 import { useMarkNotifications } from "@/components/notifications/use-notification-actions";
 import { useNotifications } from "@/lib/queries/finance";
@@ -46,6 +47,7 @@ export default function NotificationsPage() {
           </>
         }
       />
+      <PushNudge />
       <Tabs value={filter} onValueChange={(v) => setFilter(v as "all" | "unread")} className="mb-4">
         <TabsList>
           <TabsTrigger value="all">All ({data.length})</TabsTrigger>

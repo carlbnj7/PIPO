@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "@/lib/env";
 
-const PUBLIC_PATHS = ["/", "/login", "/register", "/forgot-password", "/auth"];
+// /api/push/dispatch authenticates itself with PUSH_DISPATCH_SECRET.
+const PUBLIC_PATHS = ["/", "/login", "/register", "/forgot-password", "/auth", "/api/push/dispatch"];
 const AUTH_PAGES = ["/login", "/register", "/forgot-password"];
 
 function isPublic(pathname: string) {

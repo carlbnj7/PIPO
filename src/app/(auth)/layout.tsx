@@ -10,9 +10,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="pointer-events-none absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-emerald-400/10 blur-3xl" aria-hidden />
         <Link href="/" className="relative flex items-center gap-2 text-xl font-extrabold tracking-tight">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10">
-            <Pipo still size={34} title="IPON logo" />
+            <Pipo still size={34} title="PIPO logo" />
           </span>
-          IPON
+          PIPO
         </Link>
         <div className="relative my-auto">
           <Pipo action="wave" holdingCoin size={240} className="-ml-4" />
@@ -24,15 +24,15 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <li className="flex items-center gap-3"><ShieldCheck className="h-5 w-5 text-emerald-300" /> Your data is private — only you can see it</li>
           </ul>
         </div>
-        <p className="relative text-xs text-emerald-100/60">© {new Date().getFullYear()} IPON</p>
+        <p className="relative text-xs text-emerald-100/60">© {new Date().getFullYear()} PIPO</p>
       </div>
-      <div className="flex flex-col items-center justify-center px-5 py-10 sm:px-8">
-        <div className="mb-8 flex flex-col items-center lg:hidden">
+      <div className="flex flex-col items-center justify-center px-4 py-8 pt-safe sm:px-8">
+        <div className="mb-6 mt-4 flex flex-col items-center lg:hidden">
           <Pipo action="wave" size={120} />
-          <p className="mt-1 text-2xl font-extrabold tracking-tight">IPON</p>
+          <p className="mt-1 text-2xl font-extrabold tracking-tight">PIPO</p>
           <p className="text-sm text-muted-foreground">Save Smart. Spend Wisely. Live Better.</p>
         </div>
-        <div className="w-full max-w-sm">{children}</div>
+        <div className="glass-card w-full max-w-sm rounded-[28px] p-6 sm:max-w-md sm:p-8">{children}</div>
       </div>
     </div>
   );

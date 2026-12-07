@@ -16,6 +16,7 @@ export function StatCard({
   hint,
   tone = "default",
   loading,
+  className,
 }: {
   label: string;
   value: Money;
@@ -26,10 +27,11 @@ export function StatCard({
   hint?: string;
   tone?: "default" | "primary";
   loading?: boolean;
+  className?: string;
 }) {
   if (loading) {
     return (
-      <Card className="p-5">
+      <Card className={cn("p-4 sm:p-5", className)}>
         <Skeleton className="h-10 w-10" />
         <Skeleton className="mt-4 h-4 w-24" />
         <Skeleton className="mt-2 h-7 w-36" />
@@ -47,19 +49,20 @@ export function StatCard({
   return (
     <Card
       className={cn(
-        "relative overflow-hidden p-5 transition-shadow hover:shadow-lift",
-        primary && "border-transparent bg-brand-dark text-white dark:bg-emerald-950 dark:border-emerald-900",
+        "relative overflow-hidden p-4 transition-shadow sm:p-5",
+        primary && "border-white/10 bg-gradient-to-br from-emerald-700 via-brand-dark to-[#042f24] text-white dark:border-emerald-800/50",
+        className,
       )}
     >
       {primary && <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-primary/25 blur-2xl" aria-hidden />}
-      <div className="flex items-start justify-between">
-        <span className={cn("grid h-10 w-10 place-items-center rounded-xl", primary ? "bg-white/10 text-emerald-300" : "bg-primary/10 text-primary")}>
-          <Icon className="h-5 w-5" aria-hidden />
+      <div className="flex items-start justify-between gap-2">
+        <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl sm:h-10 sm:w-10", primary ? "bg-white/10 text-emerald-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]" : "bg-primary/10 text-primary")}>
+          <Icon className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden />
         </span>
         {change !== undefined && (
           <span
             className={cn(
-              "inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold",
+              "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold sm:px-2 sm:text-xs",
               primary
                 ? "bg-white/10 text-emerald-200"
                 : good
@@ -74,11 +77,11 @@ export function StatCard({
           </span>
         )}
       </div>
-      <p className={cn("mt-4 text-sm font-medium", primary ? "text-emerald-100/80" : "text-muted-foreground")}>{label}</p>
-      <p className="mt-1 text-2xl font-bold tracking-tight">
+      <p className={cn("mt-3 text-xs font-medium sm:mt-4 sm:text-sm", primary ? "text-emerald-100/80" : "text-muted-foreground")}>{label}</p>
+      <p className={cn("mt-1 font-bold tracking-tight tabular", primary ? "text-3xl sm:text-2xl" : "text-lg min-[400px]:text-xl sm:text-2xl")}>
         <Amount value={value} />
       </p>
-      {hint && <p className={cn("mt-1.5 text-xs", primary ? "text-emerald-100/70" : "text-muted-foreground")}>{hint}</p>}
+      {hint && <p className={cn("mt-1.5 text-[11px] leading-snug sm:text-xs", primary ? "text-emerald-100/70" : "text-muted-foreground")}>{hint}</p>}
     </Card>
   );
 }

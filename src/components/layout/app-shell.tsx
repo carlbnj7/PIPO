@@ -17,6 +17,8 @@ import { UserMenu, UserAvatar, useSignOut } from "./user-menu";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { todayISO } from "@/lib/dates";
+import { OfflinePill } from "@/components/pwa/install-card";
+import { enablePush } from "@/lib/push";
 
 function NavLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed?: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
@@ -29,7 +31,7 @@ function NavLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed?: b
       aria-current={active ? "page" : undefined}
       className={cn(
         "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
-        active ? "bg-primary/10 text-primary dark:bg-primary/15" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+        active ? "bg-white/70 text-primary shadow-[inset_0_1px_0_rgba(255,255,255,1),0_2px_10px_-4px_rgba(6,78,59,0.25)] dark:bg-white/[0.08] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]" : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
         collapsed && "justify-center px-0",
       )}
     >
@@ -59,11 +61,25 @@ function NavSection({ title, items, collapsed, onNavigate }: { title: string; it
   );
 }
 
+/** Messages from the service worker: refresh the bell on push, re-subscribe on key rotation. */
+function useServiceWorkerMessages() {
+  const qc = useQueryClient();
+  React.useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onMessage = (e: MessageEvent) => {
+      if (e.data?.type === "PIPO_PUSH") qc.invalidateQueries({ queryKey: ["notifications"] });
+      if (e.data?.type === "PIPO_PUSH_RESUBSCRIBE") enablePush().catch(() => {});
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [qc]);
+}
+
 /** Generates time-based notifications (bills due, monthly summary) once per day per session. */
 function useNotificationRefresh() {
   const qc = useQueryClient();
   React.useEffect(() => {
-    const key = `ipon:notif-refresh:${todayISO()}`;
+    const key = `pipo:notif-refresh:${todayISO()}`;
     if (sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, "1");
     createClient()
@@ -80,15 +96,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const signOut = useSignOut();
   useNotificationRefresh();
+  useServiceWorkerMessages();
 
   React.useEffect(() => {
-    setCollapsed(localStorage.getItem("ipon:sidebar") === "collapsed");
+    setCollapsed(localStorage.getItem("pipo:sidebar") === "collapsed");
   }, []);
   React.useEffect(() => setMobileOpen(false), [pathname]);
 
   const toggle = () => {
     setCollapsed((c) => {
-      localStorage.setItem("ipon:sidebar", c ? "expanded" : "collapsed");
+      localStorage.setItem("pipo:sidebar", c ? "expanded" : "collapsed");
       return !c;
     });
   };
@@ -99,11 +116,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
 
+      <OfflinePill />
+
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 hidden flex-col border-r bg-card/80 backdrop-blur transition-[width] duration-200 lg:flex",
-          collapsed ? "w-[76px]" : "w-64",
+          "glass fixed inset-y-3 left-3 z-40 hidden flex-col rounded-[28px] transition-[width] duration-200 lg:flex",
+          collapsed ? "w-[76px]" : "w-60",
         )}
         aria-label="Main navigation"
       >
@@ -115,7 +134,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <NavSection title="Insights & tools" items={NAV_TOOLS} collapsed={collapsed} />
           <NavSection title="Account" items={NAV_ACCOUNT} collapsed={collapsed} />
         </nav>
-        <div className={cn("border-t p-3", collapsed && "flex flex-col items-center gap-2")}>
+        <div className={cn("border-t border-foreground/[0.06] p-3", collapsed && "flex flex-col items-center gap-2")}>
           <UserMenu compact={collapsed} />
           <Button
             variant="ghost"
@@ -130,9 +149,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <div className={cn("transition-[padding] duration-200", collapsed ? "lg:pl-[76px]" : "lg:pl-64")}>
+      <div className={cn("transition-[padding] duration-200", collapsed ? "lg:pl-[100px]" : "lg:pl-[264px]")}>
         {/* Top bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-30 px-3 pt-safe sm:px-6 lg:px-8">
+          <div className="glass mx-auto mt-2 flex h-14 max-w-7xl items-center gap-2 rounded-[22px] pl-3 pr-1.5 sm:pl-4 lg:mt-3">
           <div className="lg:hidden">
             <Logo />
           </div>
@@ -144,38 +164,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <UserAvatar />
             </Link>
           </div>
+          </div>
         </header>
 
-        <main id="main" className="mx-auto w-full max-w-7xl px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-12">
+        <main id="main" className="mx-auto w-full max-w-7xl px-4 pb-32 pt-5 sm:px-6 lg:px-8 lg:pb-12">
           {children}
         </main>
       </div>
 
-      {/* Mobile bottom navigation */}
-      <nav
-        className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-safe backdrop-blur-md lg:hidden"
-        aria-label="Primary"
-      >
-        <div className="mx-auto grid max-w-md grid-cols-5 items-end px-2 pt-1.5">
+      {/* Mobile bottom navigation: floating liquid-glass bar */}
+      <nav className="no-callout fixed inset-x-3 bottom-safe z-40 lg:hidden" aria-label="Primary">
+        <div className="glass-liquid mx-auto grid h-[68px] max-w-md grid-cols-5 items-center rounded-[30px] px-1.5">
           <BottomLink href="/dashboard" label="Home" icon={LayoutDashboard} />
           <BottomLink href="/transactions" label="Activity" icon={ArrowLeftRight} />
           <div className="flex justify-center">
             <Link
               href="/transactions?new=expense"
-              className="-mt-6 grid h-14 w-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lift transition-transform active:scale-95"
+              className="liquid-btn grid h-[52px] w-[52px] place-items-center rounded-full bg-primary text-primary-foreground ring-4 ring-white/50 transition-transform active:scale-90 dark:ring-white/10"
               aria-label="Add transaction"
             >
-              <Plus className="h-6 w-6" />
+              <Plus className="h-6 w-6" strokeWidth={2.5} />
             </Link>
           </div>
           <BottomLink href="/goals" label="Goals" icon={PiggyBank} />
           <button
             onClick={() => setMobileOpen(true)}
-            className="flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium text-muted-foreground"
+            className="relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-[22px] text-[11px] font-semibold text-muted-foreground"
             aria-label="Open menu"
             aria-expanded={mobileOpen}
           >
-            <Menu className="h-5 w-5" />
+            <Menu className="h-[22px] w-[22px]" />
             More
           </button>
         </div>
@@ -186,7 +204,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {mobileOpen && (
           <>
             <motion.div
-              className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-[2px] lg:hidden"
+              className="fixed inset-0 z-50 bg-slate-950/30 backdrop-blur-[3px] lg:hidden"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -196,7 +214,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               role="dialog"
               aria-modal="true"
               aria-label="Menu"
-              className="fixed inset-x-0 bottom-0 z-50 max-h-[88dvh] overflow-y-auto rounded-t-3xl border-t bg-card p-4 pb-safe lg:hidden"
+              className="glass-strong fixed inset-x-0 bottom-0 z-50 max-h-[88dvh] overflow-y-auto rounded-t-[28px] p-4 pb-safe lg:hidden"
               initial={{ y: "100%" }}
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
@@ -217,8 +235,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       key={item.href}
                       href={item.href}
                       className={cn(
-                        "flex flex-col items-center gap-1.5 rounded-2xl border p-3 text-center text-xs font-medium transition-colors",
-                        active ? "border-primary/30 bg-primary/10 text-primary" : "hover:bg-muted",
+                        "flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl p-3 text-center text-xs font-semibold transition-colors",
+                        active ? "bg-primary/15 text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.3)]" : "glass-btn active:scale-[0.97]",
                       )}
                     >
                       <Icon className="h-5 w-5" />
@@ -245,9 +263,20 @@ function BottomLink({ href, label, icon: Icon }: { href: string; label: string; 
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={cn("flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium", active ? "text-primary" : "text-muted-foreground")}
+      className={cn(
+        "relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-[22px] text-[11px] font-semibold transition-colors",
+        active ? "text-primary" : "text-muted-foreground active:text-foreground",
+      )}
     >
-      <Icon className="h-5 w-5" />
+      {active && (
+        <motion.span
+          layoutId="bottom-nav-lens"
+          className="absolute inset-x-0.5 inset-y-0 -z-10 rounded-[22px] bg-white/65 shadow-[inset_0_1px_0_rgba(255,255,255,1),inset_0_-1px_0_rgba(255,255,255,0.4),0_4px_14px_-6px_rgba(6,78,59,0.35)] dark:bg-white/10 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+          transition={{ type: "spring", stiffness: 420, damping: 34 }}
+          aria-hidden
+        />
+      )}
+      <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.4 : 2} />
       {label}
     </Link>
   );

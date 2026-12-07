@@ -85,7 +85,7 @@ export function ReportsView() {
   const exportTransactions = () => {
     const rows = txs.data ?? [];
     downloadFile(
-      `ipon-transactions-${from}-to-${to}.csv`,
+      `pipo-transactions-${from}-to-${to}.csv`,
       toCSV(rows, [
         { header: "Date", value: (t) => t.date },
         { header: "Title", value: (t) => t.title },
@@ -115,7 +115,7 @@ export function ReportsView() {
       { header: "Expenses", value: (r) => money(r.expense) },
       { header: "Net", value: (r) => subMoney(r.income, r.expense) },
     ]).replace(/^﻿/, ""));
-    downloadFile(`ipon-report-${from}-to-${to}.csv`, lines.join("\r\n\r\n"));
+    downloadFile(`pipo-report-${from}-to-${to}.csv`, lines.join("\r\n\r\n"));
   };
 
   const chartData = cf.map((p) => {

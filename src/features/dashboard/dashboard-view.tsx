@@ -14,6 +14,7 @@ import { StatCard } from "@/components/finance/stat-card";
 import { Amount } from "@/components/finance/amount";
 import { EmptyState } from "@/components/finance/empty-state";
 import { InteractivePipo } from "@/components/pipo/interactive-pipo";
+import { InstallCard } from "@/components/pwa/install-card";
 import { pipoContext } from "@/components/pipo/messages";
 import { useDateFormat, useMoney, useSession } from "@/components/session-provider";
 import { TransactionRow } from "@/features/transactions/transaction-row";
@@ -53,8 +54,8 @@ export function DashboardView() {
   // Welcome wave after onboarding or on the first dashboard visit this session.
   const [welcome] = React.useState(() => {
     if (typeof window === "undefined") return false;
-    const first = !sessionStorage.getItem("ipon:welcomed");
-    sessionStorage.setItem("ipon:welcomed", "1");
+    const first = !sessionStorage.getItem("pipo:welcomed");
+    sessionStorage.setItem("pipo:welcomed", "1");
     return first || params.get("welcome") === "1";
   });
   React.useEffect(() => {
@@ -100,7 +101,8 @@ export function DashboardView() {
 
   return (
     <>
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <InstallCard />
+      <div className="mb-5 flex flex-col gap-4 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-medium text-muted-foreground">{format(new Date(), "EEEE, MMMM d")}</p>
           <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">
@@ -108,7 +110,7 @@ export function DashboardView() {
             {first ? `, ${first}` : ""}!
           </h1>
         </div>
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex">
           <Button variant="secondary" onClick={() => setDialog({ open: true, type: "income", tx: null })}>
             <ArrowDownLeft /> Add income
           </Button>
@@ -119,9 +121,10 @@ export function DashboardView() {
       </div>
 
       {/* Overview */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
           tone="primary"
+          className="col-span-2 sm:col-span-1"
           label="Total balance"
           value={s?.balance ?? 0}
           icon={Landmark}
@@ -147,6 +150,7 @@ export function DashboardView() {
           loading={summary.isLoading}
         />
         <StatCard
+          className="col-span-2 sm:col-span-1"
           label="Total savings"
           value={s?.savings_total ?? 0}
           icon={PiggyBank}

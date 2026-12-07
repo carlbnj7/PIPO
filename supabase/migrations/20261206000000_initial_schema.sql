@@ -1,5 +1,5 @@
 -- =============================================================================
--- IPON — initial schema
+-- PIPO — initial schema
 -- Save Smart. Spend Wisely. Live Better.
 --
 -- Money is always NUMERIC(14,2). Never floating point.

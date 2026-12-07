@@ -3,6 +3,7 @@ import { ArrowRight, BarChart3, CalendarDays, PiggyBank, Receipt, ShieldCheck, T
 import { Button } from "@/components/ui/button";
 import { Pipo } from "@/components/pipo/pipo";
 import { InteractivePipo } from "@/components/pipo/interactive-pipo";
+import { InstallButton } from "@/components/pwa/install-card";
 
 const FEATURES = [
   { icon: Wallet, title: "Income & expenses", text: "Log every peso with categories built for Filipino life — GCash, Maya, cash and more." },
@@ -16,14 +17,15 @@ const FEATURES = [
 export default function LandingPage() {
   return (
     <div className="min-h-dvh">
-      <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
+      <header className="sticky top-0 z-30 px-3 pt-safe">
+        <div className="glass mx-auto mt-2 flex h-14 max-w-6xl items-center justify-between rounded-[22px] pl-3 pr-1.5 sm:pl-4">
         <Link href="/" className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/10">
-            <Pipo still size={32} title="IPON logo" />
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_2px_6px_-2px_rgba(6,78,59,0.25)] dark:bg-white/10">
+            <Pipo still size={32} title="PIPO logo" />
           </span>
-          IPON
+          PIPO
         </Link>
-        <nav className="flex items-center gap-2">
+        <nav className="flex items-center gap-1.5">
           <Button asChild variant="ghost">
             <Link href="/login">Log in</Link>
           </Button>
@@ -31,6 +33,7 @@ export default function LandingPage() {
             <Link href="/register">Get started</Link>
           </Button>
         </nav>
+        </div>
       </header>
 
       <main>
@@ -47,7 +50,7 @@ export default function LandingPage() {
               <span className="text-primary">Live Better.</span>
             </h1>
             <p className="mt-5 max-w-md text-lg text-muted-foreground">
-              IPON is your all-in-one money companion — track spending, plan budgets and grow your savings with PIPO, the piggy bank who cheers for every peso.
+              PIPO is your all-in-one money companion — track spending, plan budgets and grow your ipon with a piggy bank who cheers for every peso.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg">
@@ -58,6 +61,7 @@ export default function LandingPage() {
               <Button asChild size="lg" variant="outline">
                 <Link href="/login">I have an account</Link>
               </Button>
+              <InstallButton />
             </div>
           </div>
           <div className="relative flex justify-center">
@@ -66,13 +70,13 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="border-t bg-card/60">
+        <section>
           <div className="mx-auto max-w-6xl px-5 py-16">
             <h2 className="text-center text-3xl font-bold tracking-tight">Everything your ipon needs</h2>
             <p className="mx-auto mt-2 max-w-xl text-center text-muted-foreground">Ten modules, one simple app. Built on your real numbers — no fake data, no paid add-ons.</p>
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {FEATURES.map((f) => (
-                <div key={f.title} className="rounded-2xl border bg-card p-6 shadow-soft">
+                <div key={f.title} className="glass-card rounded-3xl p-6">
                   <span className="grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary">
                     <f.icon className="h-5 w-5" />
                   </span>
@@ -85,7 +89,7 @@ export default function LandingPage() {
         </section>
 
         <section className="mx-auto max-w-6xl px-5 py-16">
-          <div className="flex flex-col items-center gap-6 rounded-3xl bg-brand-dark px-6 py-12 text-center text-white md:flex-row md:text-left">
+          <div className="flex flex-col items-center gap-6 rounded-[32px] border border-white/10 bg-gradient-to-br from-emerald-700 via-brand-dark to-[#042f24] px-6 py-12 shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_20px_40px_-20px_rgba(6,78,59,0.6)] text-center text-white md:flex-row md:text-left">
             <Pipo action="idle" mood="excited" size={140} />
             <div className="flex-1">
               <h2 className="text-2xl font-bold sm:text-3xl">Small savings, big dreams.</h2>
@@ -98,9 +102,9 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t">
+      <footer className="border-t border-foreground/[0.06]">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-5 py-6 text-sm text-muted-foreground sm:flex-row">
-          <p>© {new Date().getFullYear()} IPON. Save Smart. Spend Wisely. Live Better.</p>
+          <p>© {new Date().getFullYear()} PIPO. Save Smart. Spend Wisely. Live Better.</p>
           <p>Your financial data is private and protected by row-level security.</p>
         </div>
       </footer>

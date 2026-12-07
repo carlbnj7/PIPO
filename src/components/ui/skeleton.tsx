@@ -1,7 +1,8 @@
 import { cn } from "@/lib/utils";
 
-function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("animate-pulse rounded-xl bg-muted", className)} aria-hidden {...props} />;
+/** A <span> (display: block) so it is valid inside text elements such as <p> while loading. */
+function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) {
+  return <span className={cn("block animate-pulse rounded-xl bg-foreground/[0.06]", className)} aria-hidden {...props} />;
 }
 
 export { Skeleton };
