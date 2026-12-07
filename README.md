@@ -4,6 +4,8 @@ PIPO is a personal finance, budgeting and savings app made for Filipinos, instal
 
 The app is complete and runs on a real backend. Your data lives in your own Supabase Postgres database, and Row Level Security keeps each user's data separate. Every button saves, updates or deletes real records.
 
+> **Deploying?** Follow the step-by-step guide in [DEPLOY.md](DEPLOY.md): Supabase, Vercel, email links, phone notifications and installing on Android.
+
 ## Features
 
 | Module | What it does |
