@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import webpush, { type PushSubscription, WebPushError } from "web-push";
 import { createClient } from "@supabase/supabase-js";
 import { getSiteUrl, getSupabaseEnv } from "@/lib/env";
+import { getPushSecret, getVapidKeys } from "@/lib/vapid";
 
 /**
  * Receives new notifications from the database (pg_net, see the push migration) and delivers
@@ -25,15 +26,14 @@ function authorized(header: string | null, secret: string) {
 
 function vapidSubject() {
   if (process.env.VAPID_SUBJECT) return process.env.VAPID_SUBJECT;
-  const site = getSiteUrl();
+  const site = process.env.NEXT_PUBLIC_SITE_URL ? getSiteUrl() : process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : getSiteUrl();
   return site.startsWith("https://") ? site : "mailto:pipo@localhost";
 }
 
 export async function POST(request: Request) {
-  const secret = process.env.PUSH_DISPATCH_SECRET;
-  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const privateKey = process.env.VAPID_PRIVATE_KEY;
-  if (!secret || !publicKey || !privateKey) {
+  const secret = getPushSecret();
+  const keys = getVapidKeys();
+  if (!secret || !keys) {
     return Response.json({ error: "Push is not configured" }, { status: 503 });
   }
   if (!authorized(request.headers.get("authorization"), secret)) {
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Invalid payload" }, { status: 400 });
   }
 
-  webpush.setVapidDetails(vapidSubject(), publicKey, privateKey);
+  webpush.setVapidDetails(vapidSubject(), keys.publicKey, keys.privateKey);
   const payload = JSON.stringify({
     id: n.id,
     title: n.title,

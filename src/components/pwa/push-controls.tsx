@@ -48,7 +48,7 @@ const STATUS_TEXT: Record<PushStatus, string> = {
   off: "Get bill reminders, budget alerts and goal milestones as phone notifications.",
   denied: "Blocked. Allow notifications for PIPO in your browser or phone settings, then reload.",
   unsupported: "This browser can't show push notifications.",
-  unconfigured: "Push isn't set up on this server yet (missing VAPID keys).",
+  unconfigured: "Phone notifications aren't set up on this server yet (PUSH_DISPATCH_SECRET is missing in Vercel).",
 };
 
 /** Settings card: switch push on/off for this device and send a real test notification. */

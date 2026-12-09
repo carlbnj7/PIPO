@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "@/lib/env";
 
 // /api/push/dispatch authenticates itself with PUSH_DISPATCH_SECRET.
-const PUBLIC_PATHS = ["/", "/login", "/register", "/forgot-password", "/auth", "/api/push/dispatch"];
+const PUBLIC_PATHS = ["/", "/login", "/register", "/forgot-password", "/auth", "/api/push/dispatch", "/api/push/public-key"];
 const AUTH_PAGES = ["/login", "/register", "/forgot-password"];
 
 function isPublic(pathname: string) {

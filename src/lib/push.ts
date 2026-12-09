@@ -2,8 +2,19 @@
 
 import { createClient } from "@/lib/supabase/client";
 
-/** Public VAPID key (safe to expose). Push UI stays hidden when it isn't configured. */
-export const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
+let publicKeyPromise: Promise<string | null> | null = null;
+
+/** Public VAPID key from the server (derived from PUSH_DISPATCH_SECRET). null = push not set up. */
+function getPublicKey(): Promise<string | null> {
+  publicKeyPromise ??= fetch("/api/push/public-key")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j: { publicKey?: string } | null) => j?.publicKey ?? null)
+    .catch(() => {
+      publicKeyPromise = null; // offline: try again next time
+      return null;
+    });
+  return publicKeyPromise;
+}
 
 export type PushStatus =
   | "unsupported" // browser has no Push API (or iOS outside an installed app)
@@ -33,7 +44,7 @@ async function registration() {
 
 export async function getPushStatus(): Promise<PushStatus> {
   if (!pushSupported()) return "unsupported";
-  if (!VAPID_PUBLIC_KEY) return "unconfigured";
+  if (!(await getPublicKey())) return "unconfigured";
   if (Notification.permission === "denied") return "denied";
   const reg = await navigator.serviceWorker.getRegistration("/");
   const sub = await reg?.pushManager.getSubscription();
@@ -43,7 +54,8 @@ export async function getPushStatus(): Promise<PushStatus> {
 /** Asks for permission, subscribes this device and saves it for the signed-in user. */
 export async function enablePush(): Promise<PushStatus> {
   if (!pushSupported()) return "unsupported";
-  if (!VAPID_PUBLIC_KEY) return "unconfigured";
+  const publicKey = await getPublicKey();
+  if (!publicKey) return "unconfigured";
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return permission === "denied" ? "denied" : "off";
 
@@ -51,7 +63,7 @@ export async function enablePush(): Promise<PushStatus> {
   await navigator.serviceWorker.ready;
   const sub =
     (await reg.pushManager.getSubscription()) ??
-    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) }));
+    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) }));
   const json = sub.toJSON();
   const { error } = await createClient().rpc("register_push_subscription", {
     p_endpoint: sub.endpoint,

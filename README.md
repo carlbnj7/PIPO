@@ -99,11 +99,10 @@ npm test           # unit tests
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | browser + server | Your Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser + server | Safe to expose. RLS protects every table. |
-| `NEXT_PUBLIC_SITE_URL` | auth email links | Your app's public URL, with no trailing slash |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | browser | Optional, for phone notifications. Public half of the VAPID key pair. |
-| `VAPID_PRIVATE_KEY` | server only | Optional, for phone notifications. Never prefix with `NEXT_PUBLIC_`. |
-| `PUSH_DISPATCH_SECRET` | server only | Optional. Shared secret between the database and `/api/push/dispatch`. |
-| `VAPID_SUBJECT` | server only | Optional contact for push services (`mailto:` or `https:`). Defaults to the site URL. |
+| `PUSH_DISPATCH_SECRET` | server only | For phone notifications: any made-up password, 32+ characters. The Web Push keys are derived from it, and the database uses the same value to call `/api/push/dispatch`. |
+| `NEXT_PUBLIC_SITE_URL` | optional | Your app's public URL. Defaults to the address the app is opened from. |
+| `VAPID_PUBLIC_KEY` + `VAPID_PRIVATE_KEY` | server only, optional | Advanced: use your own key pair instead of the derived one. |
+| `VAPID_SUBJECT` | server only, optional | Contact for push services (`mailto:` or `https:`). Defaults to the site URL. |
 
 PIPO **does not use the service-role key**. Never add it to this app, and never give it a `NEXT_PUBLIC_` prefix. Account deletion runs through a narrowly scoped `security definer` function that can only delete the calling user.
 
@@ -117,21 +116,14 @@ pg_cron, daily 08:00 Asia/Manila ──► bill reminders + monthly summary for 
 ```
 
 1. Run the second migration (`…_push_notifications.sql`). It enables `pg_net`, creates the `push_subscriptions` table and schedules the daily job with `pg_cron`. If the job isn't created, enable **pg_cron** under **Database → Extensions** and run the migration's last `do $$ … $$` block again.
-2. Generate keys once:
-   ```bash
-   npx web-push generate-vapid-keys
-   ```
-   ```bash
-   openssl rand -hex 32
-   ```
-3. Add `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `PUSH_DISPATCH_SECRET` (the random hex) to Vercel, then **Redeploy**.
-4. Tell the database where to send pushes. In the **SQL Editor**, with your own URL and the same secret:
+2. Make up a password of 32+ characters and add it to Vercel as `PUSH_DISPATCH_SECRET`, then **Redeploy**. No key generation is needed: the Web Push keys are derived from it.
+3. Tell the database where to send pushes. In the **SQL Editor**, with your own URL and the same secret:
    ```sql
    insert into private.push_config (dispatch_url, secret)
    values ('https://YOUR-APP.vercel.app/api/push/dispatch', 'THE-SAME-SECRET')
    on conflict (id) do update set dispatch_url = excluded.dispatch_url, secret = excluded.secret;
    ```
-5. On your phone, open PIPO and go to **Settings → Notifications**. Turn on **Phone notifications** and tap **Send a test notification**.
+4. On your phone, open PIPO and go to **Settings → Notifications**. Turn on **Phone notifications** and tap **Send a test notification**.
 
 Notes:
 - Android (Chrome, Edge, Samsung Internet) works in the browser and in the installed app. iPhone (iOS 16.4+) works only after **Share → Add to Home Screen**.
@@ -151,9 +143,7 @@ New versions install in the background; PIPO shows an **Update** button when one
 
 1. Push this repository to GitHub.
 2. In Vercel, choose **Add New → Project** and import the repository. The framework is detected as Next.js.
-3. Add the environment variables above under **Settings → Environment Variables** (the three Supabase/site ones are required; the push ones are optional). Set `NEXT_PUBLIC_SITE_URL` to your Vercel production URL.
-4. Click **Deploy**.
-5. Back in Supabase, set the **Site URL** to the Vercel URL and add `https://YOUR-APP.vercel.app/auth/callback` to the **Redirect URLs**.
+Follow **[DEPLOY.md](DEPLOY.md)**: six short steps, browser only.
 
 ## Security
 
