@@ -23,7 +23,6 @@ The app is complete and runs on a real backend. Your data lives in your own Supa
 | **Calculators** | 50/30/20 budget split, savings goal planner and compound-growth estimator. |
 | **Smart insights** | Rule-based insights computed from your own data. Each one explains how it was calculated. No AI service is used or implied. |
 | **Notifications** | Budget alerts, bill reminders, goal milestones and challenge updates, in the app and as **real phone notifications** (Web Push), even when PIPO is closed. A daily job sends bill reminders at 8 AM Manila time. |
-| **Widgets** | Your budget left (or balance) and next bills on the home screen and lock screen. **iPhone**: through the free Scriptable app, with small, medium and large home-screen widgets and rectangle, circle and inline lock-screen widgets. **Android**: the PIPO Widgets companion app in `android-widget/`, with a resizable home-screen widget and an optional lock-screen summary. Set up from **PIPO → Widgets**. Each phone gets its own read-only key; turn on Hide amounts per widget, or remove a key to stop that widget at once. |
 | **Settings** | Profile and avatar, currency, date format, theme (light, dark or system), hide-amounts privacy mode, notification preferences, password change, full data export (JSON and CSV), and account deletion. |
 
 **Installable app (PWA), built mainly for Android.** Install from Chrome for a home-screen icon, full-screen launch with a short PIPO intro while the app loads, app shortcuts (long-press the icon: Add expense, Add income, Goals, Bills), an offline screen and in-app update prompts.
@@ -79,7 +78,7 @@ npm test           # unit tests
 ## Supabase setup
 
 1. **Create a project** at <https://supabase.com/dashboard> (free tier).
-2. **Run the migrations, in order.** Open **SQL Editor → New query**, paste the full contents of `supabase/migrations/20261206000000_initial_schema.sql` and click **Run**. Then do the same with `supabase/migrations/20261206010000_push_notifications.sql`, `supabase/migrations/20261211000000_friends_shared_goals.sql`, `supabase/migrations/20261212000000_bill_schedules.sql`, `supabase/migrations/20261213000000_bill_installments.sql`, `supabase/migrations/20261214000000_installment_alerts.sql` and `supabase/migrations/20261215000000_widgets.sql`.
+2. **Run the migrations, in order.** Open **SQL Editor → New query**, paste the full contents of `supabase/migrations/20261206000000_initial_schema.sql` and click **Run**. Then do the same with `supabase/migrations/20261206010000_push_notifications.sql`, `supabase/migrations/20261211000000_friends_shared_goals.sql`, `supabase/migrations/20261212000000_bill_schedules.sql`, `supabase/migrations/20261213000000_bill_installments.sql` and `supabase/migrations/20261214000000_installment_alerts.sql`.
    This creates all tables, RLS policies, triggers, RPC functions and the `avatars` storage bucket.
    If you use the Supabase CLI, `supabase link` followed by `supabase db push` does the same.
 3. **Get your keys** from **Project Settings → API**:
@@ -158,7 +157,6 @@ Follow **[DEPLOY.md](DEPLOY.md)**: five short steps, browser only.
 - Next.js middleware refreshes the session and protects every app route. The server double-checks access as well.
 - Security headers are set: no framing, nosniff and a strict referrer policy.
 - The service worker never caches financial data or Supabase responses. Only built assets, icons and the offline page are cached on the device.
-- **Widget keys** (`pw_…`) are random 256-bit values, shown once when you set up a widget. Only their SHA-256 hash is stored, and nobody can read it back through the API. A key can do one thing: read its owner's summary through `widget_summary()`. It can't sign in or change anything. Removing it in PIPO → Widgets stops that widget at once.
 - Push subscriptions are owner-only (RLS). The dispatch endpoint requires a shared secret, and the database config holding it lives in a private schema that the API can't reach.
 
 ## Project structure
@@ -179,7 +177,6 @@ src/
     queries/           TanStack Query hooks and mutations
     supabase/          browser / server / middleware clients
 supabase/migrations/   database schema, RLS, triggers and RPCs
-android-widget/        Android widget companion app (Java, no third-party libraries)
 ```
 
 ## Meet PIPO

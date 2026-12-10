@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ArrowLeftRight, PiggyBank, Wallet, Trophy, HandCoins, Receipt, CalendarDays, BarChart3,
-  Calculator, Bell, Settings, UsersRound, LayoutGrid, type LucideIcon,
+  Calculator, Bell, Settings, UsersRound, type LucideIcon,
 } from "lucide-react";
 
 export interface NavItem {
@@ -24,7 +24,6 @@ export const NAV_TOOLS: NavItem[] = [
   { href: "/calendar", label: "Money Calendar", icon: CalendarDays },
   { href: "/reports", label: "Reports", icon: BarChart3 },
   { href: "/calculator", label: "Calculators", icon: Calculator },
-  { href: "/widgets", label: "Widgets", icon: LayoutGrid },
 ];
 
 export const NAV_ACCOUNT: NavItem[] = [
