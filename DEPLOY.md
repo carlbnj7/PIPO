@@ -25,8 +25,9 @@ For **C**, type any long random mix, like `pipo7Kq2mZ9xW4vT8nR3bL6yH1cF5dJ0sA`. 
 6. Do the same with `supabase/migrations/20261211000000_friends_shared_goals.sql` (friends and shared goals).
 7. Then `supabase/migrations/20261212000000_bill_schedules.sql` (bill repeat options).
 8. Then `supabase/migrations/20261213000000_bill_installments.sql` (installment bills).
-9. And last, `supabase/migrations/20261214000000_installment_alerts.sql` (installment reminders).
-10. Go to **Project Settings** (the gear icon), then **API**. Write down the **Project URL** as **A** and the **anon public** key as **B**.
+9. Then `supabase/migrations/20261214000000_installment_alerts.sql` (installment reminders).
+10. And last, `supabase/migrations/20261215000000_widgets.sql` (home-screen and lock-screen widgets).
+11. Go to **Project Settings** (the gear icon), then **API**. Write down the **Project URL** as **A** and the **anon public** key as **B**.
 
 ## Step 2 — Website (Vercel)
 

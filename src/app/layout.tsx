@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Providers } from "@/components/providers";
 import { LiquidFilter, GLASS_BOOT_SCRIPT } from "@/components/pwa/liquid-filter";
+import { IntroSplash, INTRO_BOOT_SCRIPT } from "@/components/pwa/intro-splash";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -35,10 +36,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: GLASS_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
       </head>
       <body className="min-h-dvh font-sans">
         <LiquidFilter />
-        <Providers>{children}</Providers>
+        <Providers>
+          {/* Inside Providers so the theme (light or dark) is set before the intro paints. */}
+          <IntroSplash />
+          {children}
+        </Providers>
       </body>
     </html>
   );

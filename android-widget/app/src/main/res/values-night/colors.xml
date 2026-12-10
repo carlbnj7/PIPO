@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#22C58E</color>
+    <color name="brand_pressed">#1BA577</color>
+    <color name="on_brand">#04261C</color>
+    <color name="app_bg">#0B1120</color>
+    <color name="card_bg">#131C2E</color>
+    <color name="card_stroke">#24324A</color>
+    <color name="text">#F1F5F9</color>
+    <color name="muted">#94A3B8</color>
+    <color name="warn">#FBBF24</color>
+    <color name="track">#2A3954</color>
+    <color name="widget_bg">#F2131C2E</color>
+</resources>

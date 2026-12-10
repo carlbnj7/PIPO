@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- PIPO palette: primary #10B981, text #0F172A / #64748B, background #F8FAFC -->
+    <color name="brand">#10B981</color>
+    <color name="brand_pressed">#059669</color>
+    <color name="on_brand">#FFFFFF</color>
+    <color name="app_bg">#F8FAFC</color>
+    <color name="card_bg">#FFFFFF</color>
+    <color name="card_stroke">#E2E8F0</color>
+    <color name="text">#0F172A</color>
+    <color name="muted">#64748B</color>
+    <color name="warn">#B45309</color>
+    <color name="track">#E2E8F0</color>
+    <color name="widget_bg">#F5FFFFFF</color>
+</resources>
