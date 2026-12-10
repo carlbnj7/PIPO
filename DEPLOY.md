@@ -1,4 +1,4 @@
-# Put PIPO online in 6 steps
+# Put PIPO online in 5 steps
 
 This takes about 20 minutes. Everything is free, and you only need a web browser. You don't need a terminal or Node.js.
 
@@ -58,22 +58,7 @@ on conflict (id) do update set dispatch_url = excluded.dispatch_url, secret = ex
 
 For example, the first value becomes `'https://pipo-xyz.vercel.app/api/push/dispatch'`. Keep the quotes.
 
-## Step 5 — Make email links work on phones (recommended)
-
-Without this step, the sign-up link can fail if the email opens in a different browser.
-
-In Supabase, go to **Authentication**, then **Emails** (it may be called **Email Templates**).
-
-1. Open **Confirm signup**. Replace `{{ .ConfirmationURL }}` with the line below, then click **Save**:
-   ```
-   {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/onboarding
-   ```
-2. Open **Reset password**. Replace `{{ .ConfirmationURL }}` with the line below, then click **Save**:
-   ```
-   {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password
-   ```
-
-## Step 6 — Use it on your Android phone
+## Step 5 — Use it on your Android phone
 
 1. Open **D** in **Chrome**. Tap **Create account** and confirm your email.
 2. Tap **Install** on the dashboard card. If there's no card, open the **⋮** menu and tap **Add to Home screen**.
@@ -89,7 +74,7 @@ Done! Bill reminders arrive every morning at 8 AM.
 | Problem | Fix |
 |---|---|
 | Vercel build failed | Check that the 3 names in Step 2 are spelled exactly. Then click **Redeploy**. |
-| Email link says "invalid" or "expired" | Do Step 5 and check Step 3, then sign up again. |
+| Email link says "invalid" or "expired" | Check Step 3, then sign up again. If the link opens in a different browser, PIPO says your email is confirmed: just log in. |
 | No confirmation email | Check your spam folder. Supabase's free email sends only a few per hour, so wait and try again. |
 | Settings says "Phone notifications aren't set up" | `PUSH_DISPATCH_SECRET` is missing in Vercel or is shorter than 32 characters. Fix it under **Settings**, then **Environment Variables**. Then go to **Deployments**, tap **⋮** on the latest deployment, and choose **Redeploy**. |
 | Test notification never shows | Check that Step 4 uses exactly **D** and **C**. In your phone's settings, allow notifications for Chrome and turn off battery saver for it. |

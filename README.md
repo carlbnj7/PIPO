@@ -143,7 +143,7 @@ New versions install in the background; PIPO shows an **Update** button when one
 
 1. Push this repository to GitHub.
 2. In Vercel, choose **Add New → Project** and import the repository. The framework is detected as Next.js.
-Follow **[DEPLOY.md](DEPLOY.md)**: six short steps, browser only.
+Follow **[DEPLOY.md](DEPLOY.md)**: five short steps, browser only.
 
 ## Security
 

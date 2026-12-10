@@ -12,6 +12,16 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(`${origin}${next}`);
+    // A code only arrives after Supabase verified the email link. If it can't be exchanged here,
+    // the link was opened in a different browser than the one used to sign up (common on phones).
+    if (next === "/onboarding") {
+      return NextResponse.redirect(`${origin}/login?notice=confirmed&next=/onboarding`);
+    }
+    if (next === "/reset-password") {
+      return NextResponse.redirect(
+        `${origin}/login?error=${encodeURIComponent("Open the reset link in the same browser where you asked for it, or request a new one.")}`,
+      );
+    }
   }
 
   const errorDescription = searchParams.get("error_description") ?? "That link is invalid or has expired. Please try again.";

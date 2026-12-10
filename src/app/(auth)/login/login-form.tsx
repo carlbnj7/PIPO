@@ -18,6 +18,7 @@ export function LoginForm() {
   const [show, setShow] = React.useState(false);
   const [error, setError] = React.useState<string | null>(params.get("error"));
   const [loading, setLoading] = React.useState(false);
+  const notice = !error && params.get("notice") === "confirmed" ? "Your email is confirmed. Log in to continue." : null;
 
   const next = params.get("next");
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
@@ -74,6 +75,11 @@ export function LoginForm() {
             Forgot password?
           </Link>
         </div>
+        {notice && (
+          <p role="status" className="rounded-xl bg-primary/10 px-3 py-2 text-sm text-primary">
+            {notice}
+          </p>
+        )}
         {error && (
           <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {error}
