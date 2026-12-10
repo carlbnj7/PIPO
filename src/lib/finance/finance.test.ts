@@ -4,7 +4,7 @@ import { savingsPlan } from "./goals";
 import { budgetLine, budgetStatus } from "./budget";
 import { allocateBudget, compoundGrowth } from "./calculators";
 import { bestStreak, currentPeriod, currentStreak, periodAmount, targetTotal } from "./challenges";
-import { occurrencesBetween } from "./recurrence";
+import { describeSchedule, nextDueAfter, occurrencesBetween, upcomingDates } from "./recurrence";
 import { allowanceStatus } from "./allowance";
 import { generateInsights } from "./insights";
 
@@ -128,6 +128,29 @@ describe("recurrence", () => {
     expect(occurrencesBetween("2026-12-01", "weekly", null, "2026-12-05", "2026-12-20")).toEqual(["2026-12-08", "2026-12-15"]);
     expect(occurrencesBetween("2026-12-01", "custom", 10, "2026-12-01", "2026-12-31")).toEqual(["2026-12-01", "2026-12-11", "2026-12-21", "2026-12-31"]);
     expect(occurrencesBetween("2026-12-10", "once", null, "2026-12-01", "2026-12-31")).toEqual(["2026-12-10"]);
+  });
+  it("repeats every N months from the anchor without drifting (same as the database)", () => {
+    const s = { recurrence: "monthly" as const, interval_count: 3, anchor_date: "2027-01-31" };
+    expect(upcomingDates("2027-01-31", s, 5)).toEqual(["2027-01-31", "2027-04-30", "2027-07-31", "2027-10-31", "2028-01-31"]);
+    expect(upcomingDates("2027-01-31", { recurrence: "monthly", anchor_date: "2027-01-31" }, 4)).toEqual(["2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30"]);
+    expect(upcomingDates("2026-12-05", { recurrence: "monthly", interval_count: 2, anchor_date: "2026-12-05" }, 3)).toEqual(["2026-12-05", "2027-02-05", "2027-04-05"]);
+  });
+  it("handles yearly (incl. Feb 29), every 2 weeks and custom days", () => {
+    expect(upcomingDates("2027-01-05", { recurrence: "yearly", anchor_date: "2027-01-05" }, 3)).toEqual(["2027-01-05", "2028-01-05", "2029-01-05"]);
+    expect(upcomingDates("2028-02-29", { recurrence: "yearly", anchor_date: "2028-02-29" }, 5)).toEqual(["2028-02-29", "2029-02-28", "2030-02-28", "2031-02-28", "2032-02-29"]);
+    expect(nextDueAfter("2026-12-10", { recurrence: "weekly", interval_count: 2 })).toBe("2026-12-24");
+    expect(nextDueAfter("2026-12-10", { recurrence: "custom", interval_days: 10 })).toBe("2026-12-20");
+    expect(nextDueAfter("2026-12-10", { recurrence: "once" })).toBeNull();
+    expect(occurrencesBetween("2027-01-31", "monthly", null, "2027-01-01", "2027-12-31", 400, { count: 6, anchor: "2027-01-31" })).toEqual(["2027-01-31", "2027-07-31"]);
+  });
+  it("describes schedules in plain words", () => {
+    expect(describeSchedule({ recurrence: "yearly", anchor_date: "2027-01-05" }, "2027-01-05")).toBe("Every year on Jan 5");
+    expect(describeSchedule({ recurrence: "monthly", interval_count: 3, anchor_date: "2027-01-05" }, "2027-01-05")).toBe("Every 3 months on the 5th");
+    expect(describeSchedule({ recurrence: "monthly", interval_count: 2, anchor_date: "2027-01-22" }, "2027-01-22")).toBe("Every 2 months on the 22nd");
+    expect(describeSchedule({ recurrence: "monthly", anchor_date: "2027-01-31" }, "2027-02-28")).toBe("Every month on the last day");
+    expect(describeSchedule({ recurrence: "weekly", interval_count: 2 }, "2026-12-14")).toBe("Every 2 weeks on Monday");
+    expect(describeSchedule({ recurrence: "custom", interval_days: 10 }, "2026-12-14")).toBe("Every 10 days");
+    expect(describeSchedule({ recurrence: "once" }, "2026-12-14")).toBe("One-time");
   });
 });
 

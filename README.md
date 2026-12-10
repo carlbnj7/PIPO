@@ -17,7 +17,7 @@ The app is complete and runs on a real backend. Your data lives in your own Supa
 | **Budgets** | Monthly budget with per-category limits. Notifies you at 70%, 90% and 100%, and can copy last month's budget. |
 | **Savings challenges** | 30-day, 52-week, no-spend and custom challenges with check-ins, streaks and badges. Check-ins can fund a linked goal. |
 | **Allowance & income** | Recurring income schedules (allowance, salary, sideline), a "receive" flow, and a safe daily spending amount. |
-| **Bills** | Recurring and one-time bills with due-date reminders. A bill is marked paid only when you confirm it, the payment can create the expense for you, and the latest payment can be undone. |
+| **Bills** | One-time or repeating bills with due-date reminders. Repeat every week, every 2 weeks, every month, every 2, 3 or 6 months, every year on a date (e.g. every Jan 5), or a custom every N days, weeks, months or years. The form previews the next due dates, and a bill on the 31st stays on the last day of shorter months instead of drifting. A bill is marked paid only when you confirm it, the payment can create the expense for you, and the latest payment can be undone. |
 | **Reports** | Any date range: cash-flow trend, spending by category, savings flow, top expenses, and CSV export. |
 | **Money calendar** | A monthly view of income, spending, savings and bill due dates, day by day. |
 | **Calculators** | 50/30/20 budget split, savings goal planner and compound-growth estimator. |
@@ -78,7 +78,7 @@ npm test           # unit tests
 ## Supabase setup
 
 1. **Create a project** at <https://supabase.com/dashboard> (free tier).
-2. **Run the migrations, in order.** Open **SQL Editor → New query**, paste the full contents of `supabase/migrations/20261206000000_initial_schema.sql` and click **Run**. Then do the same with `supabase/migrations/20261206010000_push_notifications.sql` and `supabase/migrations/20261211000000_friends_shared_goals.sql`.
+2. **Run the migrations, in order.** Open **SQL Editor → New query**, paste the full contents of `supabase/migrations/20261206000000_initial_schema.sql` and click **Run**. Then do the same with `supabase/migrations/20261206010000_push_notifications.sql`, `supabase/migrations/20261211000000_friends_shared_goals.sql` and `supabase/migrations/20261212000000_bill_schedules.sql`.
    This creates all tables, RLS policies, triggers, RPC functions and the `avatars` storage bucket.
    If you use the Supabase CLI, `supabase link` followed by `supabase db push` does the same.
 3. **Get your keys** from **Project Settings → API**:

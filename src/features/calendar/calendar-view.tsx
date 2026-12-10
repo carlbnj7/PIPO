@@ -63,7 +63,7 @@ export function CalendarView() {
     for (const p of payments.data ?? []) push(p.paid_on, { kind: "bill_paid", id: p.id, title: billName(p.bill_id), sub: "Bill paid", amount: Number(p.amount) });
     for (const b of bills.data ?? []) {
       if (!b.is_active) continue;
-      for (const d of occurrencesBetween(b.due_date, b.recurrence, b.interval_days, from, to)) {
+      for (const d of occurrencesBetween(b.due_date, b.recurrence, b.interval_days, from, to, 400, { count: b.interval_count, anchor: b.anchor_date })) {
         push(d, { kind: "bill_due", id: `${b.id}:${d}`, title: b.name, sub: d < todayISO() ? "Overdue" : "Due", amount: Number(b.amount) });
       }
     }

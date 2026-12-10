@@ -19,7 +19,7 @@ import { BillDialog, PayBillDialog } from "./bill-dialogs";
 import { useBillPayments, useBills } from "@/lib/queries/finance";
 import { supabase, unwrap } from "@/lib/queries/core";
 import { useFinanceAction } from "@/lib/queries/mutation";
-import { RECURRENCE_LABEL } from "@/lib/finance/recurrence";
+import { describeSchedule } from "@/lib/finance/recurrence";
 import { daysUntil, relativeDue } from "@/lib/dates";
 import { sumMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -40,7 +40,7 @@ function BillRow({ bill, onPay, onEdit, onDelete }: { bill: Bill; onPay: () => v
           <span className={cn(d < 0 && "font-semibold text-destructive", d >= 0 && d <= 3 && "font-semibold text-amber-700 dark:text-amber-400")}>{bill.is_active ? relativeDue(bill.due_date) : "Settled"}</span>
           <span className="flex items-center gap-1">
             <Repeat className="h-3 w-3" />
-            {bill.recurrence === "custom" ? `Every ${bill.interval_days} days` : RECURRENCE_LABEL[bill.recurrence]}
+            {describeSchedule(bill, bill.due_date)}
           </span>
         </p>
       </div>

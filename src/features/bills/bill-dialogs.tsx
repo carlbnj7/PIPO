@@ -13,16 +13,28 @@ import { AmountInput } from "@/components/finance/amount-input";
 import { Amount } from "@/components/finance/amount";
 import { useDateFormat } from "@/components/session-provider";
 import { BILL_TEMPLATES, EXPENSE_CATEGORIES, PAYMENT_METHODS } from "@/lib/constants";
-import { RECURRENCE_LABEL } from "@/lib/finance/recurrence";
+import { CalendarClock, Repeat } from "lucide-react";
+import { CUSTOM_LIMITS, SCHEDULE_PRESETS, describeSchedule, nextDueAfter, upcomingDates, type CustomUnit, type Schedule } from "@/lib/finance/recurrence";
 import { parseAmount } from "@/lib/money";
 import { todayISO } from "@/lib/dates";
 import { supabase, unwrap } from "@/lib/queries/core";
 import { useFinanceAction } from "@/lib/queries/mutation";
 import type { Bill, PaymentMethod, Recurrence } from "@/lib/types";
 
+/** Which "Repeats" choice a saved bill corresponds to. */
+function scheduleFormOf(bill: Bill) {
+  const preset = SCHEDULE_PRESETS.find((p) => p.recurrence === bill.recurrence && p.count === (bill.interval_count ?? 1));
+  if (preset) return { schedule: preset.key, customN: "2", customUnit: "months" as CustomUnit };
+  const unit: CustomUnit = bill.recurrence === "weekly" ? "weeks" : bill.recurrence === "monthly" ? "months" : bill.recurrence === "yearly" ? "years" : "days";
+  return { schedule: "custom", customN: String(bill.recurrence === "custom" ? bill.interval_days ?? 30 : bill.interval_count ?? 1), customUnit: unit };
+}
+
+const UNIT_TO_RECURRENCE: Record<CustomUnit, Recurrence> = { days: "custom", weeks: "weekly", months: "monthly", years: "yearly" };
+
 export function BillDialog({ open, onOpenChange, bill }: { open: boolean; onOpenChange: (o: boolean) => void; bill?: Bill | null }) {
   const editing = !!bill;
-  const blank = { name: "", amount: "", category: "Bills and Utilities", due_date: todayISO(), recurrence: "monthly" as Recurrence, interval_days: "30", notes: "" };
+  const fmt = useDateFormat();
+  const blank = { name: "", amount: "", category: "Bills and Utilities", due_date: todayISO(), schedule: "monthly", customN: "2", customUnit: "months" as CustomUnit, notes: "" };
   const [form, setForm] = React.useState(blank);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
 
@@ -36,8 +48,7 @@ export function BillDialog({ open, onOpenChange, bill }: { open: boolean; onOpen
             amount: String(Number(bill.amount)),
             category: bill.category,
             due_date: bill.due_date,
-            recurrence: bill.recurrence,
-            interval_days: String(bill.interval_days ?? 30),
+            ...scheduleFormOf(bill),
             notes: bill.notes ?? "",
           }
         : blank,
@@ -53,6 +64,27 @@ export function BillDialog({ open, onOpenChange, bill }: { open: boolean; onOpen
     { success: editing ? "Bill updated" : "Bill added", onSuccess: () => onOpenChange(false) },
   );
 
+  // What the chosen "Repeats" option means, and whether its number is valid.
+  const customN = Number(form.customN);
+  const customValid = Number.isInteger(customN) && customN >= 1 && customN <= CUSTOM_LIMITS[form.customUnit];
+  const preset = SCHEDULE_PRESETS.find((p) => p.key === form.schedule);
+  const chosen: Schedule = preset
+    ? { recurrence: preset.recurrence, interval_count: preset.count, interval_days: null }
+    : {
+        recurrence: UNIT_TO_RECURRENCE[form.customUnit],
+        interval_count: form.customUnit === "days" ? 1 : customN,
+        interval_days: form.customUnit === "days" ? customN : null,
+      };
+  const scheduleChanged =
+    !bill ||
+    bill.due_date !== form.due_date ||
+    bill.recurrence !== chosen.recurrence ||
+    (bill.interval_count ?? 1) !== (chosen.interval_count ?? 1) ||
+    (bill.interval_days ?? null) !== (chosen.interval_days ?? null);
+  // A new or rescheduled bill counts from the due date picked here.
+  const anchor = scheduleChanged ? form.due_date : bill!.anchor_date;
+  const preview = form.due_date && (preset || customValid) ? { ...chosen, anchor_date: anchor } : null;
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const errs: Record<string, string> = {};
@@ -60,8 +92,7 @@ export function BillDialog({ open, onOpenChange, bill }: { open: boolean; onOpen
     const amount = parseAmount(form.amount);
     if (amount === null) errs.amount = "Enter an amount greater than zero.";
     if (!form.due_date) errs.due_date = "Pick the due date.";
-    const interval = Number(form.interval_days);
-    if (form.recurrence === "custom" && (!Number.isInteger(interval) || interval < 1 || interval > 366)) errs.interval_days = "Enter 1–366 days.";
+    if (!preset && !customValid) errs.custom = `Enter a whole number from 1 to ${CUSTOM_LIMITS[form.customUnit]}.`;
     setErrors(errs);
     if (Object.keys(errs).length || amount === null) return;
     save.mutate({
@@ -69,8 +100,10 @@ export function BillDialog({ open, onOpenChange, bill }: { open: boolean; onOpen
       amount,
       category: form.category,
       due_date: form.due_date,
-      recurrence: form.recurrence,
-      interval_days: form.recurrence === "custom" ? interval : null,
+      recurrence: chosen.recurrence,
+      interval_count: chosen.interval_count ?? 1,
+      interval_days: chosen.interval_days ?? null,
+      ...(scheduleChanged ? { anchor_date: form.due_date } : {}),
       notes: form.notes.trim() || null,
     });
   }
@@ -105,24 +138,63 @@ export function BillDialog({ open, onOpenChange, bill }: { open: boolean; onOpen
               <Input id="b-due" type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} aria-invalid={!!errors.due_date} />
             </Field>
             <Field label="Repeats" htmlFor="b-rec">
-              <Select value={form.recurrence} onValueChange={(v) => setForm({ ...form, recurrence: v as Recurrence })}>
+              <Select value={form.schedule} onValueChange={(v) => setForm({ ...form, schedule: v })}>
                 <SelectTrigger id="b-rec">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Object.keys(RECURRENCE_LABEL) as Recurrence[]).map((r) => (
-                    <SelectItem key={r} value={r}>
-                      {RECURRENCE_LABEL[r]}
+                  {SCHEDULE_PRESETS.map((p) => (
+                    <SelectItem key={p.key} value={p.key}>
+                      {p.label}
                     </SelectItem>
                   ))}
+                  <SelectItem value="custom">Custom…</SelectItem>
                 </SelectContent>
               </Select>
             </Field>
           </div>
-          {form.recurrence === "custom" && (
-            <Field label="Repeat every (days)" htmlFor="b-int" error={errors.interval_days}>
-              <Input id="b-int" type="number" inputMode="numeric" min={1} max={366} value={form.interval_days} onChange={(e) => setForm({ ...form, interval_days: e.target.value })} />
+          {form.schedule === "custom" && (
+            <Field label="Repeat every" htmlFor="b-int" error={errors.custom}>
+              <div className="grid grid-cols-[96px_1fr] gap-2">
+                <Input
+                  id="b-int"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={CUSTOM_LIMITS[form.customUnit]}
+                  value={form.customN}
+                  onChange={(e) => setForm({ ...form, customN: e.target.value })}
+                  aria-invalid={!!errors.custom}
+                />
+                <Select value={form.customUnit} onValueChange={(v) => setForm({ ...form, customUnit: v as CustomUnit })}>
+                  <SelectTrigger aria-label="Unit">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(["days", "weeks", "months", "years"] as CustomUnit[]).map((u) => (
+                      <SelectItem key={u} value={u}>
+                        {customN === 1 ? u.slice(0, -1) : u}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </Field>
+          )}
+          {preview && (
+            <div className="rounded-2xl bg-primary/[0.07] p-3 text-sm" aria-live="polite">
+              <p className="flex items-center gap-2 font-semibold text-primary">
+                <Repeat className="h-4 w-4" /> {describeSchedule(preview, form.due_date)}
+              </p>
+              <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                <CalendarClock className="h-3.5 w-3.5" />
+                {preview.recurrence === "once" ? "Due " : "Next due: "}
+                {upcomingDates(form.due_date, preview, 3)
+                  .map((d) => fmt(d))
+                  .join(" · ")}
+                {preview.recurrence !== "once" && " …"}
+              </p>
+            </div>
           )}
           <Field label="Category" htmlFor="b-cat" hint="Used when the payment is recorded as an expense.">
             <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v })}>
@@ -197,7 +269,10 @@ export function PayBillDialog({ bill, onOpenChange }: { bill: Bill | null; onOpe
               <DialogTitle>Mark {bill.name} as paid?</DialogTitle>
               <DialogDescription>
                 Due {fmt(bill.due_date)} · <Amount value={bill.amount} />
-                {bill.recurrence !== "once" && " · the next due date will be scheduled automatically."}
+                {bill.recurrence !== "once" && (() => {
+                  const next = nextDueAfter(bill.due_date, bill);
+                  return next ? ` · After this, the next one is due ${fmt(next)}.` : null;
+                })()}
               </DialogDescription>
             </DialogHeader>
             <form

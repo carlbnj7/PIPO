@@ -109,6 +109,10 @@ export interface Bill {
   due_date: string;
   recurrence: Recurrence;
   interval_days: number | null;
+  /** every N weeks / months / years */
+  interval_count: number;
+  /** the date the schedule counts from */
+  anchor_date: string;
   notes: string | null;
   is_active: boolean;
   created_at: string;
