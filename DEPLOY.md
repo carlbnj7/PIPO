@@ -22,7 +22,8 @@ For **C**, type any long random mix, like `pipo7Kq2mZ9xW4vT8nR3bL6yH1cF5dJ0sA`. 
 3. In the left menu, open **SQL Editor** and click **New query**.
 4. On GitHub, open `supabase/migrations/20261206000000_initial_schema.sql`. Click **Copy raw file**, paste it into the editor, and click **Run**. You should see "Success".
 5. Click **New query** again and do the same with `supabase/migrations/20261206010000_push_notifications.sql`.
-6. Go to **Project Settings** (the gear icon), then **API**. Write down the **Project URL** as **A** and the **anon public** key as **B**.
+6. One more time with `supabase/migrations/20261211000000_friends_shared_goals.sql` (friends and shared goals).
+7. Go to **Project Settings** (the gear icon), then **API**. Write down the **Project URL** as **A** and the **anon public** key as **B**.
 
 ## Step 2 — Website (Vercel)
 
@@ -78,7 +79,7 @@ Done! Bill reminders arrive every morning at 8 AM.
 | No confirmation email | Check your spam folder. Supabase's free email sends only a few per hour, so wait and try again. |
 | Settings says "Phone notifications aren't set up" | `PUSH_DISPATCH_SECRET` is missing in Vercel or is shorter than 32 characters. Fix it under **Settings**, then **Environment Variables**. Then go to **Deployments**, tap **⋮** on the latest deployment, and choose **Redeploy**. |
 | Test notification never shows | Check that Step 4 uses exactly **D** and **C**. In your phone's settings, allow notifications for Chrome and turn off battery saver for it. |
-| No 8 AM reminders | In Supabase, go to **Database**, then **Extensions**, and turn on **pg_cron**. Then run Step 1.5 again. |
+| No 8 AM reminders | In Supabase, go to **Database**, then **Extensions**, and turn on **pg_cron**. Then run the file from Step 1.5 again. |
 | You changed **C** | Run Step 4 again with the new **C**. Then, on the phone, turn Phone notifications off and on again. |
 
 **Updates:** Vercel rebuilds the site by itself whenever new code is pushed to GitHub. The phone app then shows an **Update** button.

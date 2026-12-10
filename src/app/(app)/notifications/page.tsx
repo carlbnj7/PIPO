@@ -30,7 +30,7 @@ export default function NotificationsPage() {
     <>
       <PageHeader
         title="Notifications"
-        description="Budget alerts, bill reminders, milestones and summaries."
+        description="Budget alerts, bill reminders, goals, friends and summaries."
         actions={
           <>
             <Button variant="outline" asChild>

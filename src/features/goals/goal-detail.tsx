@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { format as fmtD, parseISO } from "date-fns";
-import { Archive, ArchiveRestore, ArrowLeft, CalendarClock, Minus, MoreHorizontal, Pencil, Plus, Trash2, Trophy } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, CalendarClock, LogOut, Minus, MoreHorizontal, Pencil, Plus, Trash2, Trophy, UserMinus, UserPlus, UsersRound, X } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,22 +17,30 @@ import { ConfirmDialog } from "@/components/finance/confirm-dialog";
 import { ProgressRing } from "@/components/finance/progress-ring";
 import { InteractivePipo } from "@/components/pipo/interactive-pipo";
 import { AreaTrendChart } from "@/components/charts";
-import { useDateFormat } from "@/components/session-provider";
+import { useDateFormat, useSession } from "@/components/session-provider";
+import { AvatarStack, PersonAvatar } from "@/components/social/person-avatar";
 import { GoalDialog } from "./goal-dialog";
 import { ContributionDialog } from "./contribution-dialog";
+import { InviteDialog } from "./invite-dialog";
 import { useContributions, useGoal } from "@/lib/queries/finance";
+import { useGoalPeople } from "@/lib/queries/social";
 import { supabase, unwrap } from "@/lib/queries/core";
 import { useFinanceAction } from "@/lib/queries/mutation";
 import { goalIcon } from "@/lib/constants";
 import { savingsPlan } from "@/lib/finance/goals";
-import { fromCents, toCents } from "@/lib/money";
-import type { SavingsContribution } from "@/lib/types";
+import { fromCents, percentOf, toCents } from "@/lib/money";
+import type { GoalPerson, SavingsContribution } from "@/lib/types";
 
 export function GoalDetail({ id }: { id: string }) {
   const router = useRouter();
   const fmt = useDateFormat();
+  const { userId } = useSession();
   const { data: goal, isLoading, error, refetch } = useGoal(id);
   const { data: contributions = [] } = useContributions(id);
+  const { data: people = [] } = useGoalPeople(id);
+  const [inviting, setInviting] = React.useState(false);
+  const [leaving, setLeaving] = React.useState(false);
+  const [removeP, setRemoveP] = React.useState<GoalPerson | null>(null);
   const [editing, setEditing] = React.useState(false);
   const [mode, setMode] = React.useState<"deposit" | "withdrawal" | null>(null);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
@@ -46,6 +54,14 @@ export function GoalDetail({ id }: { id: string }) {
     success: "Goal deleted",
     onSuccess: () => router.replace("/goals"),
   });
+  const leave = useFinanceAction(async () => unwrap(await supabase().rpc("leave_goal", { p_goal_id: id })), {
+    success: "You left the goal. Your savings are back in your balance.",
+    onSuccess: () => router.replace("/goals"),
+  });
+  const removePerson = useFinanceAction(
+    async (p: GoalPerson) => unwrap(await supabase().rpc("remove_goal_member", { p_goal_id: id, p_user_id: p.user_id })),
+    { success: (_r, p) => (p.role === "invited" ? "Invite cancelled" : `${p.full_name.split(" ")[0] || "They"} was removed`) },
+  );
   const delContribution = useFinanceAction(
     async (cid: string) => unwrap(await supabase().from("savings_contributions").delete().eq("id", cid)),
     { success: "Entry removed" },
@@ -88,12 +104,24 @@ export function GoalDetail({ id }: { id: string }) {
   }
 
   const Icon = goalIcon(goal.icon);
+  const isOwner = goal.user_id === userId;
+  const together = people.filter((p) => p.role !== "invited");
+  const isShared = together.length > 1;
+  const me = people.find((p) => p.user_id === userId);
+  const mySaved = isShared ? Number(me?.saved ?? 0) : Number(goal.current_amount);
+  const nameOf = (uid: string) => {
+    if (uid === userId) return "You";
+    const p = people.find((x) => x.user_id === uid);
+    return p ? p.full_name.split(" ")[0] || `@${p.username}` : "Former member";
+  };
   const plan = savingsPlan(goal.target_amount, goal.current_amount, goal.target_date);
   const completed = goal.status === "completed";
   const archived = goal.status === "archived";
   const pipoMood = completed ? "excited" : plan.percent >= 75 ? "excited" : plan.overdue ? "calm" : "happy";
   const pipoMessage = completed
     ? "Amazing! You've reached your target!"
+    : isShared && plan.percent < 75
+      ? "Saving together makes it easier. Keep it up!"
     : plan.percent >= 75
       ? "You're getting closer to your goal!"
       : plan.percent > 0
@@ -119,6 +147,11 @@ export function GoalDetail({ id }: { id: string }) {
               </Badge>
             )}
             {archived && <Badge variant="secondary">Archived</Badge>}
+            {isShared && (
+              <span className="flex items-center gap-1.5">
+                <AvatarStack people={together} max={3} /> Saving together
+              </span>
+            )}
             {goal.target_date && (
               <span className="flex items-center gap-1">
                 <CalendarClock className="h-4 w-4" /> Target {fmt(goal.target_date)}
@@ -133,6 +166,17 @@ export function GoalDetail({ id }: { id: string }) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            {!isOwner ? (
+              <DropdownMenuItem destructive onClick={() => setLeaving(true)}>
+                <LogOut /> Leave goal
+              </DropdownMenuItem>
+            ) : (
+              <>
+            {!archived && (
+              <DropdownMenuItem onClick={() => setInviting(true)}>
+                <UserPlus /> Invite friends
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onClick={() => setEditing(true)}>
               <Pencil /> Edit goal
             </DropdownMenuItem>
@@ -151,6 +195,8 @@ export function GoalDetail({ id }: { id: string }) {
             <DropdownMenuItem destructive onClick={() => setConfirmDelete(true)}>
               <Trash2 /> Delete goal
             </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -166,6 +212,11 @@ export function GoalDetail({ id }: { id: string }) {
               <p className="mt-1 text-sm text-muted-foreground">
                 of <Amount value={goal.target_amount} /> · <Amount value={plan.remaining} /> to go
               </p>
+              {isShared && (
+                <p className="mt-1 text-sm font-medium text-primary">
+                  You saved <Amount value={mySaved} />
+                </p>
+              )}
               {goal.description && <p className="mt-3 text-sm">{goal.description}</p>}
               <div className="mt-6 flex flex-wrap gap-2">
                 {!archived && (
@@ -173,7 +224,7 @@ export function GoalDetail({ id }: { id: string }) {
                     <Plus /> Add savings
                   </Button>
                 )}
-                <Button variant="outline" size="lg" onClick={() => setMode("withdrawal")} disabled={Number(goal.current_amount) <= 0}>
+                <Button variant="outline" size="lg" onClick={() => setMode("withdrawal")} disabled={mySaved <= 0}>
                   <Minus /> Withdraw
                 </Button>
               </div>
@@ -233,6 +284,73 @@ export function GoalDetail({ id }: { id: string }) {
         </Card>
       </div>
 
+      {(isShared || isOwner) && (
+        <Card className="mt-4">
+          <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <UsersRound className="h-5 w-5 text-primary" /> {isShared ? "Saving together" : "Save with friends"}
+              </CardTitle>
+              <CardDescription className="mt-1.5">
+                {isShared
+                  ? "Everyone's savings count in their own balance. You can only withdraw what you put in."
+                  : "Invite friends to add to this goal with you. They only see this goal."}
+              </CardDescription>
+            </div>
+            {isOwner && !archived && (
+              <Button variant={isShared ? "outline" : "default"} size="sm" onClick={() => setInviting(true)} className="shrink-0">
+                <UserPlus /> Invite
+              </Button>
+            )}
+          </CardHeader>
+          {people.length > 1 && (
+            <CardContent>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {people.map((p) => {
+                  const share = percentOf(p.saved, goal.current_amount);
+                  return (
+                    <li key={p.user_id} className="flex items-center gap-3 rounded-2xl bg-foreground/[0.03] p-3">
+                      <PersonAvatar person={p} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <p className="truncate text-sm font-semibold">
+                            {p.user_id === userId ? "You" : p.full_name || `@${p.username}`}
+                            {p.role === "owner" && <span className="ml-1.5 text-xs font-medium text-muted-foreground">Owner</span>}
+                          </p>
+                          {p.role === "invited" ? (
+                            <span className="text-xs font-medium text-muted-foreground">Invited</span>
+                          ) : (
+                            <span className="tabular text-sm font-semibold">
+                              <Amount value={p.saved} />
+                            </span>
+                          )}
+                        </div>
+                        {p.role !== "invited" && (
+                          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-foreground/[0.06]" role="img" aria-label={`${Math.round(share)}% of the total`}>
+                            <div className="h-full rounded-full" style={{ width: `${Math.min(100, share)}%`, backgroundColor: goal.color }} />
+                          </div>
+                        )}
+                      </div>
+                      {isOwner && p.role !== "owner" && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="opacity-60 hover:opacity-100"
+                          onClick={() => (p.role === "invited" ? removePerson.mutate(p) : setRemoveP(p))}
+                          aria-label={p.role === "invited" ? `Cancel invite for ${p.full_name}` : `Remove ${p.full_name}`}
+                        >
+                          {p.role === "invited" ? <X /> : <UserMinus />}
+                        </Button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </CardContent>
+          )}
+        </Card>
+      )}
+
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card>
           <CardHeader>
@@ -269,6 +387,7 @@ export function GoalDetail({ id }: { id: string }) {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{c.note || (c.kind === "deposit" ? "Deposit" : "Withdrawal")}</p>
                       <p className="text-xs text-muted-foreground">
+                        {isShared && <span className="font-medium text-foreground/80">{nameOf(c.user_id)} · </span>}
                         {fmt(c.date)}
                         {!c.from_balance && " · outside savings"}
                         {c.challenge_progress_id && " · challenge"}
@@ -278,7 +397,7 @@ export function GoalDetail({ id }: { id: string }) {
                       {c.kind === "deposit" ? "+" : "−"}
                       <Amount value={c.amount} />
                     </span>
-                    {!c.challenge_progress_id && (
+                    {!c.challenge_progress_id && c.user_id === userId && (
                       <Button variant="ghost" size="icon-sm" className="opacity-60 hover:opacity-100" onClick={() => setRemoveC(c)} aria-label="Remove entry">
                         <Trash2 />
                       </Button>
@@ -292,12 +411,45 @@ export function GoalDetail({ id }: { id: string }) {
       </div>
 
       <GoalDialog open={editing} onOpenChange={setEditing} goal={goal} />
-      <ContributionDialog goal={mode ? goal : null} mode={mode ?? "deposit"} onOpenChange={(o) => !o && setMode(null)} />
+      <ContributionDialog goal={mode ? goal : null} mode={mode ?? "deposit"} onOpenChange={(o) => !o && setMode(null)} maxWithdraw={isShared ? mySaved : undefined} />
+      {isOwner && <InviteDialog goal={goal} people={people} open={inviting} onOpenChange={setInviting} />}
+      <ConfirmDialog
+        open={leaving}
+        onOpenChange={setLeaving}
+        title={`Leave ${goal.name}?`}
+        description={
+          <>
+            What you saved here (<Amount value={mySaved} />) goes back to your balance, and your entries are removed from the goal.
+          </>
+        }
+        confirmLabel="Leave goal"
+        onConfirm={async () => {
+          await leave.mutateAsync(undefined);
+        }}
+      />
+      <ConfirmDialog
+        open={!!removeP}
+        onOpenChange={(o) => !o && setRemoveP(null)}
+        title={`Remove ${removeP?.full_name.split(" ")[0] || "this person"} from ${goal.name}?`}
+        description={
+          <>
+            Their savings here (<Amount value={removeP?.saved ?? 0} />) go back to their own balance.
+          </>
+        }
+        confirmLabel="Remove"
+        onConfirm={async () => {
+          if (removeP) await removePerson.mutateAsync(removeP);
+        }}
+      />
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
         title={`Delete "${goal.name}"?`}
-        description="Its contribution history will be removed too. Money you moved here from your balance returns to your cash balance."
+        description={
+          isShared
+            ? "Everyone's savings in it go back to their own balances, and its history is removed. Your friends will be notified."
+            : "Its contribution history will be removed too. Money you moved here from your balance returns to your cash balance."
+        }
         onConfirm={async () => {
           await del.mutateAsync(undefined);
         }}

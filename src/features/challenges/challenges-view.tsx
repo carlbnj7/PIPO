@@ -15,6 +15,8 @@ import { ChallengeCard } from "./challenge-card";
 import { StartChallengeDialog } from "./start-dialog";
 import { BadgeGrid } from "./badges";
 import { useActivityCounts, useChallengeProgress, useChallenges, useGoals } from "@/lib/queries/finance";
+import { mySavedIn, peopleByGoal, useGoalPeople } from "@/lib/queries/social";
+import { useSession } from "@/components/session-provider";
 import { CHALLENGE_TEMPLATES, bestStreak, currentStreak, type ChallengeTemplate } from "@/lib/finance/challenges";
 import { computeAchievements } from "@/lib/finance/achievements";
 import { sumMoney } from "@/lib/money";
@@ -25,7 +27,10 @@ const KIND_ICON: Record<ChallengeKind, typeof CalendarDays> = { "30_day": Calend
 export function ChallengesView() {
   const { data: challenges = [], isLoading, error, refetch } = useChallenges();
   const { data: progress = [] } = useChallengeProgress();
+  const { userId } = useSession();
   const { data: goals = [] } = useGoals();
+  const { data: people } = useGoalPeople();
+  const shared = React.useMemo(() => peopleByGoal(people), [people]);
   const { data: counts } = useActivityCounts();
   const [template, setTemplate] = React.useState<ChallengeTemplate | null>(null);
 
@@ -45,8 +50,9 @@ export function ChallengesView() {
     transactionCount: counts?.transactions ?? 0,
     goalCount: goals.length,
     completedGoals: goals.filter((g) => g.status === "completed").length,
+    // your own savings only (your share of shared goals)
     depositCount: counts?.deposits ?? 0,
-    totalSavings: sumMoney(goals.map((g) => g.current_amount)),
+    totalSavings: sumMoney(goals.map((g) => mySavedIn(g, shared, userId))),
     challengesStarted: challenges.length,
     challengesCompleted: challenges.filter((c) => c.status === "completed").length,
     bestStreak: best,

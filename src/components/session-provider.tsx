@@ -16,7 +16,7 @@ interface SessionValue {
   profile: Profile;
   prefs: UserPreferences;
   updatePrefs: (patch: Partial<UserPreferences>) => Promise<void>;
-  updateProfile: (patch: Partial<Pick<Profile, "full_name" | "avatar_url" | "monthly_income">>) => Promise<void>;
+  updateProfile: (patch: Partial<Pick<Profile, "full_name" | "avatar_url" | "monthly_income" | "username" | "discoverable">>) => Promise<void>;
 }
 
 const SessionContext = React.createContext<SessionValue | null>(null);

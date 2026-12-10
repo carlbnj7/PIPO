@@ -20,10 +20,13 @@ export function ContributionDialog({
   goal,
   mode,
   onOpenChange,
+  maxWithdraw,
 }: {
   goal: SavingsGoal | null;
   mode: "deposit" | "withdrawal";
   onOpenChange: (o: boolean) => void;
+  /** Shared goals: you can only take out your own share. */
+  maxWithdraw?: number | string;
 }) {
   const pipo = usePipo();
   const { format } = useMoney();
@@ -75,14 +78,16 @@ export function ContributionDialog({
   );
 
   if (!goal) return <Dialog open={false} />;
-  const available = Number(goal.current_amount);
+  const shared = maxWithdraw !== undefined;
+  const available = Number(maxWithdraw ?? goal.current_amount);
   const remaining = Math.max(0, subMoney(goal.target_amount, goal.current_amount));
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const a = parseAmount(amount);
     if (a === null) return setError("Enter an amount greater than zero.");
-    if (mode === "withdrawal" && a > available) return setError("You can't withdraw more than what's saved in this goal.");
+    if (mode === "withdrawal" && a > available)
+      return setError(shared ? "You can only withdraw what you put in." : "You can't withdraw more than what's saved in this goal.");
     if (!date) return setError("Pick a date.");
     setError(null);
     save.mutate({ goal: goal!, amount: a });
@@ -102,7 +107,7 @@ export function ContributionDialog({
               </>
             ) : (
               <>
-                <Amount value={available} /> available. Withdrawn money returns to your cash balance.
+                <Amount value={available} /> {shared ? "of your own savings" : "available"}. Withdrawn money returns to your cash balance.
               </>
             )}
           </DialogDescription>

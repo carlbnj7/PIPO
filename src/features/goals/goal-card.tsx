@@ -1,18 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarClock, CheckCircle2, Plus } from "lucide-react";
+import { CalendarClock, CheckCircle2, Plus, UsersRound } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Amount } from "@/components/finance/amount";
 import { useDateFormat } from "@/components/session-provider";
+import { AvatarStack } from "@/components/social/person-avatar";
 import { goalIcon } from "@/lib/constants";
 import { savingsPlan } from "@/lib/finance/goals";
-import type { SavingsGoal } from "@/lib/types";
+import type { GoalPerson, SavingsGoal } from "@/lib/types";
 
-export function GoalCard({ goal, onContribute }: { goal: SavingsGoal; onContribute?: (g: SavingsGoal) => void }) {
+export function GoalCard({ goal, people, onContribute }: { goal: SavingsGoal; people?: GoalPerson[]; onContribute?: (g: SavingsGoal) => void }) {
+  const together = (people ?? []).filter((p) => p.role !== "invited");
   const fmt = useDateFormat();
   const Icon = goalIcon(goal.icon);
   const plan = savingsPlan(goal.target_amount, goal.current_amount, goal.target_date);
@@ -41,6 +43,14 @@ export function GoalCard({ goal, onContribute }: { goal: SavingsGoal; onContribu
           <Badge variant="warning">Past date</Badge>
         ) : null}
       </div>
+      {together.length > 1 && (
+        <div className="mt-3 flex items-center gap-2">
+          <AvatarStack people={together} />
+          <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+            <UsersRound className="h-3.5 w-3.5" /> Saving together
+          </span>
+        </div>
+      )}
       <div className="mt-5 flex items-end justify-between gap-2">
         <p className="text-xl font-bold tracking-tight">
           <Amount value={goal.current_amount} />

@@ -13,6 +13,7 @@ The app is complete and runs on a real backend. Your data lives in your own Supa
 | **Dashboard** | Shows your cash balance, total savings, income and expenses for the month, and budget status. Also shows cash-flow and spending charts, goal progress, upcoming bills, insights and recent transactions. |
 | **Transactions** | Add, edit and delete income and expenses with categories, payment methods (Cash, GCash, Maya, bank, card…), notes and dates. Includes search, filters, sorting and CSV export. |
 | **Ipon Goals** | Savings goals with deposits and withdrawals. Calculates how much to save per day, week or month to hit a deadline, celebrates milestones (25/50/75/100%), and keeps a full contribution history. |
+| **Friends & shared goals** | Find people by name or @username (results drop down as you type), send and accept friend requests, and invite friends to a goal so everyone adds to the same ipon. Each person sees who saved what; everyone is notified when someone adds or withdraws. |
 | **Budgets** | Monthly budget with per-category limits. Notifies you at 70%, 90% and 100%, and can copy last month's budget. |
 | **Savings challenges** | 30-day, 52-week, no-spend and custom challenges with check-ins, streaks and badges. Check-ins can fund a linked goal. |
 | **Allowance & income** | Recurring income schedules (allowance, salary, sideline), a "receive" flow, and a safe daily spending amount. |
@@ -46,7 +47,7 @@ Everything runs on the **free tiers** of Vercel and Supabase. No paid APIs are u
 Money is stored as `NUMERIC(14,2)` and never as a floating-point number. Calculations in the browser use integer centavos.
 
 - **Cash balance** = income − expenses − goal deposits taken from your balance + goal withdrawals.
-- **Total savings** = the sum of every goal's `current_amount`.
+- **Total savings** = the sum of your own deposits minus your own withdrawals, across every goal. In a shared goal only your share counts; friends' money never enters your balance, savings or reports.
 - A goal's `current_amount` is kept up to date by a database trigger on `savings_contributions`, which are immutable rows. It cannot be edited directly, and a constraint stops it from going below zero.
 - A goal deposit is **not** an expense, so savings are never counted twice as spending. When you add savings that weren't part of your tracked balance (for example, money already in a piggy bank), choose "not from my balance".
 - Deleting a goal returns its money to your cash balance.
@@ -77,7 +78,7 @@ npm test           # unit tests
 ## Supabase setup
 
 1. **Create a project** at <https://supabase.com/dashboard> (free tier).
-2. **Run the migrations, in order.** Open **SQL Editor → New query**, paste the full contents of `supabase/migrations/20261206000000_initial_schema.sql` and click **Run**. Then do the same with `supabase/migrations/20261206010000_push_notifications.sql`.
+2. **Run the migrations, in order.** Open **SQL Editor → New query**, paste the full contents of `supabase/migrations/20261206000000_initial_schema.sql` and click **Run**. Then do the same with `supabase/migrations/20261206010000_push_notifications.sql` and `supabase/migrations/20261211000000_friends_shared_goals.sql`.
    This creates all tables, RLS policies, triggers, RPC functions and the `avatars` storage bucket.
    If you use the Supabase CLI, `supabase link` followed by `supabase db push` does the same.
 3. **Get your keys** from **Project Settings → API**:
@@ -148,6 +149,7 @@ Follow **[DEPLOY.md](DEPLOY.md)**: five short steps, browser only.
 ## Security
 
 - **RLS** is enabled on every table, and the policies are owner-only (`auth.uid() = user_id`).
+- **Friends and shared goals** open only what's shared: members of a shared goal can read that goal and its contributions, nothing else. Other people's profiles are never readable directly; search returns only name, @username and photo, and people can turn off name search. Friend requests and invites go through `security definer` functions that check friendship and ownership. You can only add contributions in your own name and only withdraw what you put in (enforced in the database, with the goal row locked).
 - Composite foreign keys `(id, user_id)` mean a row can never point to another user's goal, bill or budget, even through a crafted request.
 - The RPC functions run as `security invoker`, so RLS still applies inside them.
 - Storage: users can read and write only `avatars/<their-user-id>/…`.

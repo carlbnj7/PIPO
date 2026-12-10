@@ -7,6 +7,8 @@ export type PaymentMethod = "cash" | "bank_transfer" | "gcash" | "maya" | "other
 export interface Profile {
   id: string;
   full_name: string;
+  username: string;
+  discoverable: boolean;
   avatar_url: string | null;
   monthly_income: Money | null;
   onboarded: boolean;
@@ -179,7 +181,11 @@ export type NotificationType =
   | "challenge_completed"
   | "challenge_milestone"
   | "monthly_summary"
-  | "system";
+  | "system"
+  | "friend_request"
+  | "friend_accepted"
+  | "goal_invite"
+  | "goal_activity";
 
 export interface AppNotification {
   id: string;
@@ -221,4 +227,50 @@ export interface SavingsFlowPoint {
   deposits: Money;
   withdrawals: Money;
   cumulative: Money;
+}
+
+// ---------------------------------------------------------------------------
+// Friends & shared goals (other people: only name, @username and photo)
+// ---------------------------------------------------------------------------
+export interface PersonBasics {
+  full_name: string;
+  username: string;
+  avatar_url: string | null;
+}
+
+export type Relation = "none" | "requested" | "incoming" | "friend";
+
+export interface PersonSearchResult extends PersonBasics {
+  id: string;
+  relation: Relation;
+  friendship_id: string | null;
+}
+
+export interface FriendRow extends PersonBasics {
+  friendship_id: string;
+  user_id: string;
+  status: "friend" | "incoming" | "outgoing";
+  created_at: string;
+}
+
+export interface GoalPerson extends PersonBasics {
+  goal_id: string;
+  user_id: string;
+  role: "owner" | "member" | "invited";
+  saved: Money;
+  joined_at: string;
+}
+
+export interface GoalInvite {
+  goal_id: string;
+  name: string;
+  icon: string;
+  color: string;
+  target_amount: Money;
+  current_amount: Money;
+  target_date: string | null;
+  owner_name: string;
+  owner_username: string;
+  owner_avatar: string | null;
+  invited_at: string;
 }

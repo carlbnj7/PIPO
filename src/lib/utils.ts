@@ -17,6 +17,12 @@ export function friendlyError(error: unknown): string {
   if (message.includes("savings_goals_current_amount_check")) {
     return "You can't withdraw more than what's saved in this goal.";
   }
+  if (message.includes("profiles_username_key")) {
+    return "That username is already taken. Try another one.";
+  }
+  if (message.includes("profiles_username_format")) {
+    return "Usernames use 3–20 lowercase letters, numbers, dots or underscores.";
+  }
   if (message.includes("challenge_progress_challenge_id_period_index_key")) {
     return "You've already checked in for this period.";
   }

@@ -14,10 +14,13 @@ import { todayISO } from "@/lib/dates";
 import { supabase, unwrap } from "@/lib/queries/core";
 import { useFinanceAction } from "@/lib/queries/mutation";
 import { useGoals } from "@/lib/queries/finance";
+import { useSession } from "@/components/session-provider";
 
 export function StartChallengeDialog({ template, onOpenChange }: { template: ChallengeTemplate | null; onOpenChange: (o: boolean) => void }) {
+  const { userId } = useSession();
   const { data: goals = [] } = useGoals();
-  const activeGoals = goals.filter((g) => g.status === "active");
+  // Challenges can only feed goals you own.
+  const activeGoals = goals.filter((g) => g.status === "active" && g.user_id === userId);
   const [form, setForm] = React.useState({ title: "", amount: "", periods: "30", cadence: "daily" as "daily" | "weekly", mode: "fixed" as "fixed" | "incremental", start: todayISO(), goal: "none" });
   const [error, setError] = React.useState<string | null>(null);
 

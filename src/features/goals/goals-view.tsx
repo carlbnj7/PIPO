@@ -14,19 +14,26 @@ import { InteractivePipo } from "@/components/pipo/interactive-pipo";
 import { GoalCard } from "./goal-card";
 import { GoalDialog } from "./goal-dialog";
 import { ContributionDialog } from "./contribution-dialog";
+import { GoalInvites } from "./goal-invites";
 import { useGoals } from "@/lib/queries/finance";
+import { mySavedIn, peopleByGoal, useGoalPeople } from "@/lib/queries/social";
+import { useSession } from "@/components/session-provider";
 import { sumMoney, percentOf } from "@/lib/money";
 import type { SavingsGoal } from "@/lib/types";
 
 export function GoalsView() {
+  const { userId } = useSession();
   const { data: goals = [], isLoading, error, refetch } = useGoals();
+  const { data: people } = useGoalPeople();
+  const shared = React.useMemo(() => peopleByGoal(people), [people]);
   const [tab, setTab] = React.useState<"active" | "completed" | "archived">("active");
   const [creating, setCreating] = React.useState(false);
   const [contributeTo, setContributeTo] = React.useState<SavingsGoal | null>(null);
 
   const list = goals.filter((g) => g.status === tab);
   const active = goals.filter((g) => g.status === "active");
-  const totalSaved = sumMoney(goals.map((g) => g.current_amount));
+  // Only your own money: your share of shared goals, never friends' deposits.
+  const totalSaved = sumMoney(goals.map((g) => mySavedIn(g, shared, userId)));
   const activeTarget = sumMoney(active.map((g) => g.target_amount));
   const activeSaved = sumMoney(active.map((g) => g.current_amount));
   const overall = percentOf(activeSaved, activeTarget);
@@ -44,7 +51,7 @@ export function GoalsView() {
     <>
       <PageHeader
         title="Ipon Goals"
-        description="Save for the things that matter to you."
+        description="Save for the things that matter to you, alone or with friends."
         actions={
           <Button onClick={() => setCreating(true)}>
             <Plus /> New goal
@@ -52,11 +59,13 @@ export function GoalsView() {
         }
       />
 
+      <GoalInvites />
+
       <div className="mb-6 grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="grid gap-4 sm:grid-cols-3">
           <Card className="p-5">
             <PiggyBank className="h-5 w-5 text-primary" />
-            <p className="mt-3 text-sm text-muted-foreground">Total saved</p>
+            <p className="mt-3 text-sm text-muted-foreground">You&apos;ve saved</p>
             <p className="text-2xl font-bold tracking-tight">{isLoading ? <Skeleton className="h-7 w-28" /> : <Amount value={totalSaved} />}</p>
           </Card>
           <Card className="p-5">
@@ -110,7 +119,7 @@ export function GoalsView() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((g) => (
-            <GoalCard key={g.id} goal={g} onContribute={setContributeTo} />
+            <GoalCard key={g.id} goal={g} people={shared.get(g.id)} onContribute={setContributeTo} />
           ))}
         </div>
       )}

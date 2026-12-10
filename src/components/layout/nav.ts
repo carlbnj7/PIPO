@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, ArrowLeftRight, PiggyBank, Wallet, Trophy, HandCoins, Receipt, CalendarDays, BarChart3,
-  Calculator, Bell, Settings, type LucideIcon,
+  Calculator, Bell, Settings, UsersRound, type LucideIcon,
 } from "lucide-react";
 
 export interface NavItem {
@@ -13,6 +13,7 @@ export const NAV_MAIN: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { href: "/goals", label: "Ipon Goals", icon: PiggyBank },
+  { href: "/friends", label: "Friends", icon: UsersRound },
   { href: "/budgets", label: "Budgets", icon: Wallet },
   { href: "/challenges", label: "Challenges", icon: Trophy },
   { href: "/income", label: "Allowance & Income", icon: HandCoins },

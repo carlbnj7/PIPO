@@ -50,6 +50,7 @@ function Row({ label, description, htmlFor, children }: { label: string; descrip
 function ProfileTab() {
   const { profile, email, userId, updateProfile } = useSession();
   const [name, setName] = React.useState(profile.full_name);
+  const [username, setUsername] = React.useState(profile.username);
   const [income, setIncome] = React.useState(profile.monthly_income ? String(Number(profile.monthly_income)) : "");
   const [saving, setSaving] = React.useState(false);
   const [uploading, setUploading] = React.useState(false);
@@ -58,11 +59,13 @@ function ProfileTab() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return toast.error("Your name can't be empty.");
+    const handle = username.trim().replace(/^@/, "").toLowerCase();
+    if (!/^[a-z0-9_.]{3,20}$/.test(handle)) return toast.error("Usernames use 3–20 lowercase letters, numbers, dots or underscores.");
     const inc = income.trim() === "" ? null : parseAmount(income);
     if (income.trim() !== "" && inc === null) return toast.error("Enter a valid monthly income or leave it blank.");
     setSaving(true);
     try {
-      await updateProfile({ full_name: name.trim(), monthly_income: inc });
+      await updateProfile({ full_name: name.trim(), monthly_income: inc, ...(handle !== profile.username ? { username: handle } : {}) });
       toast.success("Profile saved");
     } finally {
       setSaving(false);
@@ -139,7 +142,22 @@ function ProfileTab() {
           <Field label="Full name" htmlFor="pf-name">
             <Input id="pf-name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} autoComplete="name" />
           </Field>
-          <Field label="Email address" htmlFor="pf-email" hint="Used to sign in.">
+          <Field label="Username" htmlFor="pf-username" hint="Friends can find you by this. Letters, numbers, dots and underscores.">
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground">@</span>
+              <Input
+                id="pf-username"
+                value={username}
+                maxLength={20}
+                onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_.@]/g, ""))}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                className="pl-8"
+              />
+            </div>
+          </Field>
+          <Field label="Email address" htmlFor="pf-email" hint="Used to sign in. Never shown to friends.">
             <Input id="pf-email" value={email} disabled readOnly />
           </Field>
           <Field label="Monthly income" htmlFor="pf-income" optional hint="Used for tips like the 50/30/20 calculator.">
@@ -286,7 +304,7 @@ function NotificationsTab() {
 }
 
 function PrivacyTab() {
-  const { prefs, updatePrefs, userId, email } = useSession();
+  const { prefs, updatePrefs, userId, email, profile, updateProfile } = useSession();
   const router = useRouter();
   const qc = useQueryClient();
   const [pw, setPw] = React.useState({ next: "", confirm: "" });
@@ -318,7 +336,12 @@ function PrivacyTab() {
         "profiles", "user_preferences", "transactions", "savings_goals", "savings_contributions", "budgets", "budget_categories",
         "bills", "bill_payments", "income_schedules", "savings_challenges", "challenge_progress", "notifications",
       ] as const;
-      const results = await Promise.all(tables.map((t) => sb.from(t).select("*")));
+      // Your own rows only: shared goals also make friends' goal entries readable.
+      const results = await Promise.all(
+        tables.map((t) =>
+          t === "savings_goals" || t === "savings_contributions" ? sb.from(t).select("*").eq("user_id", userId) : t === "profiles" ? sb.from(t).select("*").eq("id", userId) : sb.from(t).select("*"),
+        ),
+      );
       const data: Record<string, unknown> = { exported_at: new Date().toISOString(), account: { id: userId, email } };
       results.forEach((r, i) => {
         if (r.error) throw r.error;
@@ -375,6 +398,13 @@ function PrivacyTab() {
         <CardContent className="max-w-lg">
           <Row label="Hide financial amounts" description="Masks amounts on cards, lists and charts — handy in public." htmlFor="pv-hide">
             <Switch id="pv-hide" checked={prefs.hide_amounts} onCheckedChange={(v) => updatePrefs({ hide_amounts: v })} />
+          </Row>
+          <Row label="Let people find me by name" description="When off, only your friends can find you. People can still add you with your exact @username." htmlFor="pv-discoverable">
+            <Switch
+              id="pv-discoverable"
+              checked={profile.discoverable}
+              onCheckedChange={(v) => updateProfile({ discoverable: v }).then(() => toast.success(v ? "People can find you by name" : "Hidden from name search"))}
+            />
           </Row>
           {prefs.hide_amounts && (
             <p className="flex items-center gap-2 text-xs text-muted-foreground">

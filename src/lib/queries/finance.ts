@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { supabase, unwrap } from "./core";
+import { useSession } from "@/components/session-provider";
 import type {
   Bill, BillPayment, Budget, BudgetCategory, CashflowPoint, CategoryTotal, ChallengeProgress, FinancialSummary,
   IncomeSchedule, SavingsChallenge, SavingsContribution, SavingsFlowPoint, SavingsGoal, Transaction, AppNotification,
@@ -88,12 +89,18 @@ export function useGoal(id: string) {
   });
 }
 
+/**
+ * One goal's history (everyone's entries for a shared goal), or, without goalId, only
+ * your own contributions across goals: friends' money never enters your reports.
+ */
 export function useContributions(goalId?: string, from?: string) {
+  const { userId } = useSession();
   return useQuery({
     queryKey: ["contributions", goalId ?? "all", from ?? ""],
     queryFn: async () => {
       let q = supabase().from("savings_contributions").select("*");
       if (goalId) q = q.eq("goal_id", goalId);
+      else q = q.eq("user_id", userId);
       if (from) q = q.gte("date", from);
       return unwrap(await q.order("date", { ascending: false }).order("created_at", { ascending: false }).limit(2000)) as SavingsContribution[];
     },
@@ -184,13 +191,14 @@ export function useNotifications() {
 }
 
 export function useActivityCounts() {
+  const { userId } = useSession();
   return useQuery({
     queryKey: ["activity-counts"],
     queryFn: async () => {
       const sb = supabase();
       const [tx, deposits, budgets, payments] = await Promise.all([
         sb.from("transactions").select("id", { count: "exact", head: true }),
-        sb.from("savings_contributions").select("id", { count: "exact", head: true }).eq("kind", "deposit"),
+        sb.from("savings_contributions").select("id", { count: "exact", head: true }).eq("kind", "deposit").eq("user_id", userId),
         sb.from("budgets").select("id", { count: "exact", head: true }),
         sb.from("bill_payments").select("id", { count: "exact", head: true }),
       ]);
