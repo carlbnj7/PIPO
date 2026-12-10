@@ -14,7 +14,7 @@ import { Amount } from "@/components/finance/amount";
 import { useDateFormat } from "@/components/session-provider";
 import { BILL_TEMPLATES, EXPENSE_CATEGORIES, PAYMENT_METHODS } from "@/lib/constants";
 import { CalendarClock, Repeat } from "lucide-react";
-import { CUSTOM_LIMITS, SCHEDULE_PRESETS, describeSchedule, nextDueAfter, upcomingDates, type CustomUnit, type Schedule } from "@/lib/finance/recurrence";
+import { CUSTOM_LIMITS, SCHEDULE_PRESETS, describeInstallment, describeSchedule, lastDueDate, nextDueAfter, upcomingDates, type CustomUnit, type Schedule } from "@/lib/finance/recurrence";
 import { parseAmount } from "@/lib/money";
 import { todayISO } from "@/lib/dates";
 import { supabase, unwrap } from "@/lib/queries/core";
@@ -29,12 +29,13 @@ function scheduleFormOf(bill: Bill) {
   return { schedule: "custom", customN: String(bill.recurrence === "custom" ? bill.interval_days ?? 30 : bill.interval_count ?? 1), customUnit: unit };
 }
 
+const MAX_PAYMENTS = 360;
 const UNIT_TO_RECURRENCE: Record<CustomUnit, Recurrence> = { days: "custom", weeks: "weekly", months: "monthly", years: "yearly" };
 
 export function BillDialog({ open, onOpenChange, bill }: { open: boolean; onOpenChange: (o: boolean) => void; bill?: Bill | null }) {
   const editing = !!bill;
   const fmt = useDateFormat();
-  const blank = { name: "", amount: "", category: "Bills and Utilities", due_date: todayISO(), schedule: "monthly", customN: "2", customUnit: "months" as CustomUnit, notes: "" };
+  const blank = { name: "", amount: "", category: "Bills and Utilities", due_date: todayISO(), schedule: "monthly", customN: "2", customUnit: "months" as CustomUnit, limited: false, total: "2", notes: "" };
   const [form, setForm] = React.useState(blank);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
 
@@ -49,6 +50,8 @@ export function BillDialog({ open, onOpenChange, bill }: { open: boolean; onOpen
             category: bill.category,
             due_date: bill.due_date,
             ...scheduleFormOf(bill),
+            limited: bill.payments_total != null,
+            total: String(bill.payments_total ?? Math.max(2, bill.payments_made + 1)),
             notes: bill.notes ?? "",
           }
         : blank,
@@ -85,6 +88,19 @@ export function BillDialog({ open, onOpenChange, bill }: { open: boolean; onOpen
   const anchor = scheduleChanged ? form.due_date : bill!.anchor_date;
   const preview = form.due_date && (preset || customValid) ? { ...chosen, anchor_date: anchor } : null;
 
+  // Installments: a repeating bill that stops after a set number of payments.
+  const made = bill?.payments_made ?? 0;
+  const total = Number(form.total);
+  const limited = chosen.recurrence !== "once" && form.limited;
+  const totalValid = Number.isInteger(total) && total >= Math.max(1, made) && total <= MAX_PAYMENTS;
+  const left = limited && totalValid ? total - made : null;
+  const totalHint =
+    left === null || made === 0
+      ? "Like a 2-month installment: 2 payments, then it's done."
+      : left === 0
+        ? `All ${made} are paid. Saving marks this bill as finished.`
+        : `${made} paid so far · ${left} left`;
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const errs: Record<string, string> = {};
@@ -93,6 +109,8 @@ export function BillDialog({ open, onOpenChange, bill }: { open: boolean; onOpen
     if (amount === null) errs.amount = "Enter an amount greater than zero.";
     if (!form.due_date) errs.due_date = "Pick the due date.";
     if (!preset && !customValid) errs.custom = `Enter a whole number from 1 to ${CUSTOM_LIMITS[form.customUnit]}.`;
+    if (limited && !totalValid)
+      errs.total = made > 0 ? `You've already paid ${made}. Enter ${made} to ${MAX_PAYMENTS}.` : `Enter a whole number from 1 to ${MAX_PAYMENTS}.`;
     setErrors(errs);
     if (Object.keys(errs).length || amount === null) return;
     save.mutate({
@@ -104,6 +122,7 @@ export function BillDialog({ open, onOpenChange, bill }: { open: boolean; onOpen
       interval_count: chosen.interval_count ?? 1,
       interval_days: chosen.interval_days ?? null,
       ...(scheduleChanged ? { anchor_date: form.due_date } : {}),
+      payments_total: limited ? total : null,
       notes: form.notes.trim() || null,
     });
   }
@@ -113,7 +132,7 @@ export function BillDialog({ open, onOpenChange, bill }: { open: boolean; onOpen
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{editing ? "Edit bill" : "Add a bill"}</DialogTitle>
-          <DialogDescription>Recurring payments like rent, internet or subscriptions.</DialogDescription>
+          <DialogDescription>Rent, internet, subscriptions, installments and other payments.</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="grid gap-4" noValidate>
           {!editing && (
@@ -134,7 +153,7 @@ export function BillDialog({ open, onOpenChange, bill }: { open: boolean; onOpen
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={editing ? "Next due date" : "Due date"} htmlFor="b-due" error={errors.due_date}>
+            <Field label={editing ? "Next due date" : chosen.recurrence === "once" ? "Due date" : "First due date"} htmlFor="b-due" error={errors.due_date}>
               <Input id="b-due" type="date" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} aria-invalid={!!errors.due_date} />
             </Field>
             <Field label="Repeats" htmlFor="b-rec">
@@ -181,18 +200,58 @@ export function BillDialog({ open, onOpenChange, bill }: { open: boolean; onOpen
               </div>
             </Field>
           )}
+          {chosen.recurrence !== "once" && (
+            <div className="rounded-xl border p-3">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <Label htmlFor="b-limited">Installment</Label>
+                  <p className="text-xs text-muted-foreground">Stops after a set number of payments.</p>
+                </div>
+                <Switch id="b-limited" checked={form.limited} onCheckedChange={(v) => setForm({ ...form, limited: v })} />
+              </div>
+              {form.limited && (
+                <Field label="Number of payments" htmlFor="b-total" error={errors.total} hint={totalHint} className="mt-3">
+                  <Input
+                    id="b-total"
+                    type="number"
+                    inputMode="numeric"
+                    min={Math.max(1, made)}
+                    max={MAX_PAYMENTS}
+                    value={form.total}
+                    onChange={(e) => setForm({ ...form, total: e.target.value })}
+                    aria-invalid={!!errors.total}
+                    className="max-w-[120px]"
+                  />
+                </Field>
+              )}
+            </div>
+          )}
           {preview && (
             <div className="rounded-2xl bg-primary/[0.07] p-3 text-sm" aria-live="polite">
               <p className="flex items-center gap-2 font-semibold text-primary">
                 <Repeat className="h-4 w-4" /> {describeSchedule(preview, form.due_date)}
+                {limited && totalValid && ` · ${total} ${total === 1 ? "payment" : "payments"}`}
               </p>
               <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
                 <CalendarClock className="h-3.5 w-3.5" />
-                {preview.recurrence === "once" ? "Due " : "Next due: "}
-                {upcomingDates(form.due_date, preview, 3)
-                  .map((d) => fmt(d))
-                  .join(" · ")}
-                {preview.recurrence !== "once" && " …"}
+                {left === 0 ? (
+                  "No payments left."
+                ) : left !== null && left <= 4 ? (
+                  <>
+                    {made > 0 ? "Left to pay: " : left === 1 ? "Due " : "Payments: "}
+                    {upcomingDates(form.due_date, preview, left)
+                      .map((d) => fmt(d))
+                      .join(" · ")}
+                  </>
+                ) : (
+                  <>
+                    {preview.recurrence === "once" ? "Due " : "Next due: "}
+                    {upcomingDates(form.due_date, preview, 3)
+                      .map((d) => fmt(d))
+                      .join(" · ")}
+                    {preview.recurrence !== "once" && (left !== null ? ` … last one ${fmt(lastDueDate(form.due_date, preview, left) ?? form.due_date)}` : " …")}
+                  </>
+                )}
               </p>
             </div>
           )}
@@ -270,8 +329,10 @@ export function PayBillDialog({ bill, onOpenChange }: { bill: Bill | null; onOpe
               <DialogDescription>
                 Due {fmt(bill.due_date)} · <Amount value={bill.amount} />
                 {bill.recurrence !== "once" && (() => {
+                  const plan = describeInstallment(bill);
+                  if (plan && bill.payments_total != null && bill.payments_made + 1 >= bill.payments_total) return ` · ${plan}. After this, the bill is done.`;
                   const next = nextDueAfter(bill.due_date, bill);
-                  return next ? ` · After this, the next one is due ${fmt(next)}.` : null;
+                  return next ? ` · ${plan ? plan + ". " : ""}After this, the next one is due ${fmt(next)}.` : null;
                 })()}
               </DialogDescription>
             </DialogHeader>

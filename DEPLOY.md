@@ -23,8 +23,9 @@ For **C**, type any long random mix, like `pipo7Kq2mZ9xW4vT8nR3bL6yH1cF5dJ0sA`. 
 4. On GitHub, open `supabase/migrations/20261206000000_initial_schema.sql`. Click **Copy raw file**, paste it into the editor, and click **Run**. You should see "Success".
 5. Click **New query** again and do the same with `supabase/migrations/20261206010000_push_notifications.sql`.
 6. Do the same with `supabase/migrations/20261211000000_friends_shared_goals.sql` (friends and shared goals).
-7. And last, `supabase/migrations/20261212000000_bill_schedules.sql` (bill repeat options).
-8. Go to **Project Settings** (the gear icon), then **API**. Write down the **Project URL** as **A** and the **anon public** key as **B**.
+7. Then `supabase/migrations/20261212000000_bill_schedules.sql` (bill repeat options).
+8. And last, `supabase/migrations/20261213000000_bill_installments.sql` (installment bills).
+9. Go to **Project Settings** (the gear icon), then **API**. Write down the **Project URL** as **A** and the **anon public** key as **B**.
 
 ## Step 2 — Website (Vercel)
 

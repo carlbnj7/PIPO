@@ -113,6 +113,10 @@ export interface Bill {
   interval_count: number;
   /** the date the schedule counts from */
   anchor_date: string;
+  /** installments: how many payments in all (null = never ends) */
+  payments_total: number | null;
+  /** how many payments have been marked paid */
+  payments_made: number;
   notes: string | null;
   is_active: boolean;
   created_at: string;

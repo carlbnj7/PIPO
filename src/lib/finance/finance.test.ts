@@ -4,7 +4,7 @@ import { savingsPlan } from "./goals";
 import { budgetLine, budgetStatus } from "./budget";
 import { allocateBudget, compoundGrowth } from "./calculators";
 import { bestStreak, currentPeriod, currentStreak, periodAmount, targetTotal } from "./challenges";
-import { describeSchedule, nextDueAfter, occurrencesBetween, upcomingDates } from "./recurrence";
+import { describeInstallment, describeSchedule, lastDueDate, nextDueAfter, occurrencesBetween, paymentsLeft, upcomingDates } from "./recurrence";
 import { allowanceStatus } from "./allowance";
 import { generateInsights } from "./insights";
 
@@ -151,6 +151,25 @@ describe("recurrence", () => {
     expect(describeSchedule({ recurrence: "weekly", interval_count: 2 }, "2026-12-14")).toBe("Every 2 weeks on Monday");
     expect(describeSchedule({ recurrence: "custom", interval_days: 10 }, "2026-12-14")).toBe("Every 10 days");
     expect(describeSchedule({ recurrence: "once" }, "2026-12-14")).toBe("One-time");
+  });
+});
+
+describe("installments", () => {
+  const plan = { recurrence: "monthly" as const, interval_count: 1, anchor_date: "2027-01-05" };
+  it("lists the payments of a 2-month installment and stops", () => {
+    expect(upcomingDates("2027-01-05", plan, 2)).toEqual(["2027-01-05", "2027-02-05"]);
+    expect(lastDueDate("2027-01-05", plan, 2)).toBe("2027-02-05");
+    expect(lastDueDate("2027-01-05", plan, 12)).toBe("2027-12-05");
+    expect(occurrencesBetween("2027-01-05", "monthly", null, "2027-01-01", "2027-12-31", 2, { anchor: "2027-01-05" })).toEqual(["2027-01-05", "2027-02-05"]);
+  });
+  it("counts what is left and names the payment", () => {
+    expect(paymentsLeft({ ...plan, payments_total: 2, payments_made: 0 })).toBe(2);
+    expect(paymentsLeft({ ...plan, payments_total: 2, payments_made: 1 })).toBe(1);
+    expect(paymentsLeft({ ...plan, payments_total: null, payments_made: 5 })).toBeNull();
+    expect(paymentsLeft({ recurrence: "once", payments_total: 2, payments_made: 0 })).toBeNull();
+    expect(describeInstallment({ ...plan, payments_total: 2, payments_made: 0 })).toBe("Payment 1 of 2");
+    expect(describeInstallment({ ...plan, payments_total: 2, payments_made: 1 })).toBe("Last payment (2 of 2)");
+    expect(describeInstallment({ ...plan, payments_total: null, payments_made: 1 })).toBeNull();
   });
 });
 

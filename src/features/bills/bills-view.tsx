@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { format, parseISO } from "date-fns";
-import { CheckCircle2, MoreHorizontal, Pencil, Plus, Repeat, RotateCcw, Trash2 } from "lucide-react";
+import { CheckCircle2, ListChecks, MoreHorizontal, Pencil, Plus, Repeat, RotateCcw, Trash2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +19,7 @@ import { BillDialog, PayBillDialog } from "./bill-dialogs";
 import { useBillPayments, useBills } from "@/lib/queries/finance";
 import { supabase, unwrap } from "@/lib/queries/core";
 import { useFinanceAction } from "@/lib/queries/mutation";
-import { describeSchedule } from "@/lib/finance/recurrence";
+import { describeInstallment, describeSchedule } from "@/lib/finance/recurrence";
 import { daysUntil, relativeDue } from "@/lib/dates";
 import { sumMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -42,6 +42,12 @@ function BillRow({ bill, onPay, onEdit, onDelete }: { bill: Bill; onPay: () => v
             <Repeat className="h-3 w-3" />
             {describeSchedule(bill, bill.due_date)}
           </span>
+          {describeInstallment(bill) && (
+            <span className="flex items-center gap-1">
+              <ListChecks className="h-3 w-3" />
+              {describeInstallment(bill)}
+            </span>
+          )}
         </p>
       </div>
       <Amount value={bill.amount} className="hidden text-sm font-semibold sm:inline" />
@@ -198,11 +204,21 @@ export function BillsView() {
                 )}
                 {settled.length > 0 && (
                   <div className="mt-6">
-                    <p className="mb-2 text-sm font-semibold">Settled one-time bills</p>
+                    <p className="mb-2 text-sm font-semibold">Settled bills</p>
                     <ul className="grid gap-2">
                       {settled.map((b) => (
                         <li key={b.id} className="flex items-center gap-2 text-sm">
-                          <Badge variant="success">Paid</Badge> {b.name} <Amount value={b.amount} className="ml-auto text-muted-foreground" />
+                          <Badge variant="success">{b.payments_total != null ? "Paid off" : "Paid"}</Badge>
+                          <span className="min-w-0 truncate">
+                            {b.name}
+                            {b.payments_total != null && (
+                              <span className="text-muted-foreground">
+                                {" "}
+                                · {b.payments_total} {b.payments_total === 1 ? "payment" : "payments"}
+                              </span>
+                            )}
+                          </span>
+                          <Amount value={b.amount} className="ml-auto text-muted-foreground" />
                         </li>
                       ))}
                     </ul>

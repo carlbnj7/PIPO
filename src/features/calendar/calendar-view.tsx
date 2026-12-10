@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/finance/page-header";
 import { Amount } from "@/components/finance/amount";
 import { MonthSwitcher } from "@/features/budgets/month-switcher";
 import { useBillPayments, useBills, useContributions, useGoals, useTransactions } from "@/lib/queries/finance";
-import { occurrencesBetween } from "@/lib/finance/recurrence";
+import { occurrencesBetween, paymentsLeft } from "@/lib/finance/recurrence";
 import { monthStartISO, toISODate, todayISO } from "@/lib/dates";
 import { sumMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -63,7 +63,7 @@ export function CalendarView() {
     for (const p of payments.data ?? []) push(p.paid_on, { kind: "bill_paid", id: p.id, title: billName(p.bill_id), sub: "Bill paid", amount: Number(p.amount) });
     for (const b of bills.data ?? []) {
       if (!b.is_active) continue;
-      for (const d of occurrencesBetween(b.due_date, b.recurrence, b.interval_days, from, to, 400, { count: b.interval_count, anchor: b.anchor_date })) {
+      for (const d of occurrencesBetween(b.due_date, b.recurrence, b.interval_days, from, to, paymentsLeft(b) ?? 400, { count: b.interval_count, anchor: b.anchor_date })) {
         push(d, { kind: "bill_due", id: `${b.id}:${d}`, title: b.name, sub: d < todayISO() ? "Overdue" : "Due", amount: Number(b.amount) });
       }
     }

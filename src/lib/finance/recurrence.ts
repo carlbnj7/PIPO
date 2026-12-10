@@ -77,6 +77,26 @@ export function upcomingDates(due: string, s: Schedule, count = 3): string[] {
   return out;
 }
 
+/** Payments still to make on an installment bill, or null when the bill never ends. */
+export function paymentsLeft(b: { recurrence: Recurrence; payments_total?: number | null; payments_made?: number | null }): number | null {
+  if (b.recurrence === "once" || b.payments_total == null) return null;
+  return Math.max(0, b.payments_total - (b.payments_made ?? 0));
+}
+
+/** The due date of the last of `left` payments, the first being due on `due`. */
+export function lastDueDate(due: string, s: Schedule, left: number): string | null {
+  let d: string | null = due;
+  for (let i = 1; i < left && d; i++) d = nextDueAfter(d, s);
+  return d;
+}
+
+/** "Payment 1 of 2", "Last payment (2 of 2)" for an installment bill; null otherwise. */
+export function describeInstallment(b: { recurrence: Recurrence; payments_total?: number | null; payments_made?: number | null }): string | null {
+  if (b.recurrence === "once" || b.payments_total == null) return null;
+  const n = Math.min((b.payments_made ?? 0) + 1, b.payments_total);
+  return n >= b.payments_total ? `Last payment (${n} of ${b.payments_total})` : `Payment ${n} of ${b.payments_total}`;
+}
+
 function ordinal(n: number) {
   const s = ["th", "st", "nd", "rd"];
   const v = n % 100;
