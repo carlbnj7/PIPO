@@ -90,6 +90,12 @@ export function lastDueDate(due: string, s: Schedule, left: number): string | nu
   return d;
 }
 
+/** When an active installment's last payment is due; null for bills that never end. */
+export function installmentEnd(b: Schedule & { due_date: string; payments_total?: number | null; payments_made?: number | null }): string | null {
+  const left = paymentsLeft(b);
+  return left ? lastDueDate(b.due_date, b, left) : null;
+}
+
 /** "Payment 1 of 2", "Last payment (2 of 2)" for an installment bill; null otherwise. */
 export function describeInstallment(b: { recurrence: Recurrence; payments_total?: number | null; payments_made?: number | null }): string | null {
   if (b.recurrence === "once" || b.payments_total == null) return null;

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { format, parseISO } from "date-fns";
-import { CheckCircle2, ListChecks, MoreHorizontal, Pencil, Plus, Repeat, RotateCcw, Trash2 } from "lucide-react";
+import { CalendarCheck, CheckCircle2, ListChecks, MoreHorizontal, Pencil, Plus, Repeat, RotateCcw, Trash2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,19 +15,23 @@ import { ErrorState } from "@/components/finance/error-state";
 import { Amount } from "@/components/finance/amount";
 import { ConfirmDialog } from "@/components/finance/confirm-dialog";
 import { useDateFormat } from "@/components/session-provider";
-import { BillDialog, PayBillDialog } from "./bill-dialogs";
+import { BillDialog, PayBillDialog, type BillKind } from "./bill-dialogs";
 import { useBillPayments, useBills } from "@/lib/queries/finance";
 import { supabase, unwrap } from "@/lib/queries/core";
 import { useFinanceAction } from "@/lib/queries/mutation";
-import { describeInstallment, describeSchedule } from "@/lib/finance/recurrence";
+import { describeInstallment, describeSchedule, installmentEnd } from "@/lib/finance/recurrence";
+import { Progress } from "@/components/ui/progress";
 import { daysUntil, relativeDue } from "@/lib/dates";
 import { sumMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { Bill, BillPayment } from "@/lib/types";
 
 function BillRow({ bill, onPay, onEdit, onDelete }: { bill: Bill; onPay: () => void; onEdit: () => void; onDelete: () => void }) {
+  const fmt = useDateFormat();
   const d = daysUntil(bill.due_date);
   const due = parseISO(bill.due_date);
+  const plan = describeInstallment(bill);
+  const end = installmentEnd(bill);
   return (
     <li className="flex items-center gap-3 rounded-2xl border p-3 sm:p-4">
       <div className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-center leading-none", d < 0 ? "bg-destructive/10 text-destructive" : d <= 3 ? "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-400" : "bg-muted")}>
@@ -38,17 +42,33 @@ function BillRow({ bill, onPay, onEdit, onDelete }: { bill: Bill; onPay: () => v
         <p className="truncate font-semibold">{bill.name}</p>
         <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
           <span className={cn(d < 0 && "font-semibold text-destructive", d >= 0 && d <= 3 && "font-semibold text-amber-700 dark:text-amber-400")}>{bill.is_active ? relativeDue(bill.due_date) : "Settled"}</span>
-          <span className="flex items-center gap-1">
-            <Repeat className="h-3 w-3" />
-            {describeSchedule(bill, bill.due_date)}
-          </span>
-          {describeInstallment(bill) && (
+          {plan ? (
+            <>
+              <span className="flex items-center gap-1">
+                <ListChecks className="h-3 w-3" />
+                {plan}
+              </span>
+              {end && (
+                <span className="flex items-center gap-1">
+                  <CalendarCheck className="h-3 w-3" />
+                  Completes {fmt(end)}
+                </span>
+              )}
+            </>
+          ) : (
             <span className="flex items-center gap-1">
-              <ListChecks className="h-3 w-3" />
-              {describeInstallment(bill)}
+              <Repeat className="h-3 w-3" />
+              {describeSchedule(bill, bill.due_date)}
             </span>
           )}
         </p>
+        {bill.payments_total != null && (
+          <Progress
+            value={(Math.min(bill.payments_made, bill.payments_total) / bill.payments_total) * 100}
+            className="mt-1.5 h-1.5 max-w-[220px] bg-foreground/10"
+            aria-label={`${bill.name}: ${Math.min(bill.payments_made, bill.payments_total)} of ${bill.payments_total} paid`}
+          />
+        )}
       </div>
       <Amount value={bill.amount} className="hidden text-sm font-semibold sm:inline" />
       {bill.is_active && (
@@ -81,7 +101,7 @@ export function BillsView() {
   const fmt = useDateFormat();
   const { data: bills = [], isLoading, error, refetch } = useBills();
   const { data: payments = [] } = useBillPayments();
-  const [editor, setEditor] = React.useState<{ open: boolean; bill: Bill | null }>({ open: false, bill: null });
+  const [editor, setEditor] = React.useState<{ open: boolean; bill: Bill | null; kind?: BillKind }>({ open: false, bill: null });
   const [paying, setPaying] = React.useState<Bill | null>(null);
   const [deleting, setDeleting] = React.useState<Bill | null>(null);
   const [undoing, setUndoing] = React.useState<BillPayment | null>(null);
@@ -94,6 +114,8 @@ export function BillsView() {
     active.filter((b) => b.due_date.slice(0, 7) === format(new Date(), "yyyy-MM") || daysUntil(b.due_date) < 0).map((b) => b.amount),
   );
   const billName = (id: string) => bills.find((b) => b.id === id)?.name ?? "Deleted bill";
+  const lastPaidOn = new Map<string, string>();
+  for (const p of payments) if ((lastPaidOn.get(p.bill_id) ?? "") < p.paid_on) lastPaidOn.set(p.bill_id, p.paid_on);
   const latestPaymentByBill = new Map<string, string>();
   for (const p of [...payments].sort((a, b) => b.created_at.localeCompare(a.created_at))) {
     if (!latestPaymentByBill.has(p.bill_id)) latestPaymentByBill.set(p.bill_id, p.id);
@@ -119,9 +141,14 @@ export function BillsView() {
         title="Bills & payments"
         description="Never miss a due date again."
         actions={
-          <Button onClick={() => setEditor({ open: true, bill: null })}>
-            <Plus /> Add bill
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={() => setEditor({ open: true, bill: null, kind: "installment" })}>
+              <ListChecks /> Add installment
+            </Button>
+            <Button onClick={() => setEditor({ open: true, bill: null, kind: "regular" })}>
+              <Plus /> Add bill
+            </Button>
+          </div>
         }
       />
 
@@ -215,6 +242,7 @@ export function BillsView() {
                               <span className="text-muted-foreground">
                                 {" "}
                                 · {b.payments_total} {b.payments_total === 1 ? "payment" : "payments"}
+                                {lastPaidOn.has(b.id) && ` · completed ${fmt(lastPaidOn.get(b.id)!)}`}
                               </span>
                             )}
                           </span>
@@ -230,7 +258,7 @@ export function BillsView() {
         </Tabs>
       )}
 
-      <BillDialog open={editor.open} onOpenChange={(o) => setEditor((e) => ({ ...e, open: o }))} bill={editor.bill} />
+      <BillDialog open={editor.open} onOpenChange={(o) => setEditor((e) => ({ ...e, open: o }))} bill={editor.bill} kind={editor.kind} />
       <PayBillDialog bill={paying} onOpenChange={(o) => !o && setPaying(null)} />
       <ConfirmDialog
         open={!!deleting}

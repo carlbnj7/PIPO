@@ -184,6 +184,7 @@ export type NotificationType =
   | "budget_warning"
   | "budget_exceeded"
   | "bill_due"
+  | "bill_paid_off"
   | "goal_milestone"
   | "goal_completed"
   | "challenge_completed"

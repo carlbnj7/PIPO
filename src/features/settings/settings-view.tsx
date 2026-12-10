@@ -261,7 +261,7 @@ function NotificationsTab() {
   const { prefs, updatePrefs } = useSession();
   const items: { key: keyof UserPreferences; label: string; description: string }[] = [
     { key: "notify_budget", label: "Budget alerts", description: "When a budget reaches 70%, 90% or is exceeded" },
-    { key: "notify_bills", label: "Bill reminders", description: "Upcoming and overdue bills" },
+    { key: "notify_bills", label: "Bill reminders", description: "Upcoming and overdue bills, installment payments and paid-off alerts" },
     { key: "notify_goals", label: "Goal milestones", description: "25/50/75% milestones and completed goals" },
     { key: "notify_challenges", label: "Challenge updates", description: "Milestones and completed challenges" },
     { key: "notify_summary", label: "Monthly summary", description: "A recap of last month's income and expenses" },

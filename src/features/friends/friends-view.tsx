@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { AtSign, Check, Copy, MoreHorizontal, PiggyBank, UserMinus, Users, X } from "lucide-react";
+import { AtSign, Check, Copy, MoreHorizontal, PiggyBank, QrCode, ScanLine, UserMinus, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,6 +19,7 @@ import { useFriends } from "@/lib/queries/social";
 import { supabase, unwrap } from "@/lib/queries/core";
 import { useFinanceAction } from "@/lib/queries/mutation";
 import type { FriendRow } from "@/lib/types";
+import { MyQrDialog, ScanQrDialog } from "./friend-qr";
 
 const firstName = (f: { full_name: string; username: string }) => f.full_name.split(" ")[0] || `@${f.username}`;
 
@@ -26,6 +27,7 @@ export function FriendsView() {
   const { profile } = useSession();
   const { data: rows = [], isLoading, error, refetch } = useFriends();
   const [unfriend, setUnfriend] = React.useState<FriendRow | null>(null);
+  const [qr, setQr] = React.useState<"mine" | "scan" | null>(null);
 
   const incoming = rows.filter((r) => r.status === "incoming");
   const outgoing = rows.filter((r) => r.status === "outgoing");
@@ -58,10 +60,18 @@ export function FriendsView() {
           <Card className="relative z-20 overflow-visible">
             <CardHeader className="pb-3">
               <CardTitle>Find friends</CardTitle>
-              <CardDescription>Type a name or @username. Results show up as you type.</CardDescription>
+              <CardDescription>Type a name or @username, or scan their QR code.</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="grid gap-3">
               <PeopleSearch />
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="secondary" onClick={() => setQr("scan")}>
+                  <ScanLine /> Scan QR code
+                </Button>
+                <Button variant="outline" onClick={() => setQr("mine")}>
+                  <QrCode /> My QR code
+                </Button>
+              </div>
             </CardContent>
           </Card>
 
@@ -110,7 +120,7 @@ export function FriendsView() {
                 <EmptyState
                   compact
                   title="No friends yet"
-                  description="Search for your barkada above, or share your @username so they can add you."
+                  description="Search for your barkada above, scan their QR code, or show them yours so they can add you."
                 />
               ) : (
                 <ul className="grid gap-1">
@@ -157,6 +167,9 @@ export function FriendsView() {
                 <Button size="sm" variant="outline" onClick={copyUsername}>
                   <Copy /> Copy
                 </Button>
+                <Button size="icon-sm" variant="outline" onClick={() => setQr("mine")} aria-label="Show my QR code">
+                  <QrCode />
+                </Button>
               </div>
               <p className="mt-3 text-xs text-muted-foreground">
                 Change it, or hide yourself from search, in{" "}
@@ -201,6 +214,8 @@ export function FriendsView() {
         </div>
       </div>
 
+      <MyQrDialog open={qr === "mine"} onOpenChange={(o) => setQr(o ? "mine" : null)} />
+      <ScanQrDialog open={qr === "scan"} onOpenChange={(o) => setQr(o ? "scan" : null)} />
       <ConfirmDialog
         open={!!unfriend}
         onOpenChange={(o) => !o && setUnfriend(null)}

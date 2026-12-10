@@ -4,7 +4,7 @@ import { savingsPlan } from "./goals";
 import { budgetLine, budgetStatus } from "./budget";
 import { allocateBudget, compoundGrowth } from "./calculators";
 import { bestStreak, currentPeriod, currentStreak, periodAmount, targetTotal } from "./challenges";
-import { describeInstallment, describeSchedule, lastDueDate, nextDueAfter, occurrencesBetween, paymentsLeft, upcomingDates } from "./recurrence";
+import { describeInstallment, describeSchedule, installmentEnd, lastDueDate, nextDueAfter, occurrencesBetween, paymentsLeft, upcomingDates } from "./recurrence";
 import { allowanceStatus } from "./allowance";
 import { generateInsights } from "./insights";
 
@@ -171,6 +171,13 @@ describe("installments", () => {
     expect(describeInstallment({ ...plan, payments_total: 2, payments_made: 1 })).toBe("Last payment (2 of 2)");
     expect(describeInstallment({ ...plan, payments_total: null, payments_made: 1 })).toBeNull();
   });
+  it("works out the completion date", () => {
+    expect(installmentEnd({ ...plan, due_date: "2027-01-05", payments_total: 3, payments_made: 0 })).toBe("2027-03-05");
+    expect(installmentEnd({ ...plan, due_date: "2027-02-05", payments_total: 3, payments_made: 1 })).toBe("2027-03-05");
+    expect(installmentEnd({ ...plan, due_date: "2027-03-05", payments_total: 3, payments_made: 2 })).toBe("2027-03-05");
+    expect(installmentEnd({ recurrence: "monthly", anchor_date: "2027-01-31", due_date: "2027-01-31", payments_total: 2, payments_made: 0 })).toBe("2027-02-28");
+    expect(installmentEnd({ ...plan, due_date: "2027-01-05", payments_total: null, payments_made: 0 })).toBeNull();
+  });
 });
 
 describe("allowance", () => {
@@ -220,5 +227,24 @@ describe("csv", () => {
       { header: "C", value: (r) => r.c },
     ]);
     expect(csv).toBe('﻿A,B,C\r\n"He said ""hi"", ok",12.5,\'=SUM(A1)');
+  });
+});
+
+import { friendLink, parseFriendCode } from "../friend-code";
+describe("friend codes", () => {
+  it("round-trips a friend link", () => {
+    const link = friendLink("ana.reyes", "https://pipo-nu.vercel.app/");
+    expect(link).toBe("https://pipo-nu.vercel.app/friends/add/ana.reyes");
+    expect(parseFriendCode(link)).toBe("ana.reyes");
+    expect(parseFriendCode("  https://pipo-nu.vercel.app/friends/add/Ana_R/ ")).toBe("ana_r");
+    expect(parseFriendCode("@ben.cruz")).toBe("ben.cruz");
+  });
+  it("rejects anything else", () => {
+    expect(parseFriendCode("https://example.com/")).toBeNull();
+    expect(parseFriendCode("https://pipo-nu.vercel.app/friends/add/a")).toBeNull();
+    expect(parseFriendCode("https://pipo-nu.vercel.app/friends/add/bad%2Fname")).toBeNull();
+    expect(parseFriendCode("javascript:alert(1)")).toBeNull();
+    expect(parseFriendCode("ben.cruz")).toBeNull();
+    expect(parseFriendCode("WIFI:S:home;T:WPA;P:secret;;")).toBeNull();
   });
 });

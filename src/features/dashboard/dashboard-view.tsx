@@ -341,7 +341,10 @@ export function DashboardView() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">{b.name}</p>
-                        <p className={cn("text-xs", d < 0 ? "font-semibold text-destructive" : d <= 3 ? "text-warning" : "text-muted-foreground")}>{relativeDue(b.due_date)}</p>
+                        <p className={cn("text-xs", d < 0 ? "font-semibold text-destructive" : d <= 3 ? "text-warning" : "text-muted-foreground")}>
+                          {relativeDue(b.due_date)}
+                          {b.payments_total != null && ` · ${Math.min(b.payments_made + 1, b.payments_total)} of ${b.payments_total}`}
+                        </p>
                       </div>
                       <Amount value={b.amount} className="text-sm font-semibold" />
                     </li>
