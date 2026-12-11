@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/field";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/utils";
+import { loginErrorMessage, safeNextPath } from "@/lib/safe-redirect";
 
 export function LoginForm() {
   const router = useRouter();
@@ -16,12 +17,11 @@ export function LoginForm() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [show, setShow] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(params.get("error"));
+  const [error, setError] = React.useState<string | null>(() => loginErrorMessage(params.get("error")));
   const [loading, setLoading] = React.useState(false);
   const notice = !error && params.get("notice") === "confirmed" ? "Your email is confirmed. Log in to continue." : null;
 
-  const next = params.get("next");
-  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+  const safeNext = safeNextPath(params.get("next"));
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();

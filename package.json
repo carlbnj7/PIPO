@@ -2,7 +2,7 @@
   "name": "ipon",
   "version": "1.0.0",
   "private": true,
-  "description": "IPON — Save Smart. Spend Wisely. Live Better. Personal finance, budgeting and savings app with PIPO the piggy bank.",
+  "description": "IPON \u2014 Save Smart. Spend Wisely. Live Better. Personal finance, budgeting and savings app with PIPO the piggy bank.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -65,5 +65,10 @@
     "tailwindcss-animate": "^1.0.7",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.34"
+    }
   }
 }

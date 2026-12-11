@@ -79,7 +79,7 @@ function ProfileTab() {
     setUploading(true);
     const supabase = createClient();
     try {
-      const ext = file.name.split(".").pop()?.toLowerCase() || "png";
+      const ext = file.type.split("/")[1]; // png, jpeg, webp or gif (checked above)
       const path = `${userId}/avatar-${Date.now()}.${ext}`;
       const { error } = await supabase.storage.from("avatars").upload(path, file, { upsert: true, contentType: file.type, cacheControl: "3600" });
       if (error) throw error;
@@ -309,7 +309,7 @@ function PrivacyTab() {
   const { prefs, updatePrefs, userId, email, profile, updateProfile } = useSession();
   const router = useRouter();
   const qc = useQueryClient();
-  const [pw, setPw] = React.useState({ next: "", confirm: "" });
+  const [pw, setPw] = React.useState({ current: "", next: "", confirm: "" });
   const [pwError, setPwError] = React.useState<string | null>(null);
   const [pwSaving, setPwSaving] = React.useState(false);
   const [exporting, setExporting] = React.useState(false);
@@ -319,15 +319,26 @@ function PrivacyTab() {
 
   async function changePassword(e: React.FormEvent) {
     e.preventDefault();
+    if (!pw.current) return setPwError("Enter your current password.");
     if (pw.next.length < 8 || !/[A-Za-z]/.test(pw.next) || !/\d/.test(pw.next)) return setPwError("Use at least 8 characters with a letter and a number.");
     if (pw.next !== pw.confirm) return setPwError("Passwords don't match.");
+    if (pw.next === pw.current) return setPwError("Choose a new password that's different from your current one.");
     setPwError(null);
     setPwSaving(true);
-    const { error } = await createClient().auth.updateUser({ password: pw.next });
-    setPwSaving(false);
-    if (error) return setPwError(friendlyError(error));
-    setPw({ next: "", confirm: "" });
-    toast.success("Password changed");
+    const supabase = createClient();
+    try {
+      // Supabase checks the current password, so someone using a phone left signed in can't lock you out.
+      const { error } = await supabase.auth.updateUser({ password: pw.next, current_password: pw.current });
+      if (error) {
+        return setPwError(error.code === "current_password_invalid" || error.code === "current_password_required" ? "Your current password is incorrect." : friendlyError(error));
+      }
+      // Sign out every other device, so an old session on a lost or shared phone stops working.
+      await supabase.auth.signOut({ scope: "others" });
+      setPw({ current: "", next: "", confirm: "" });
+      toast.success("Password changed. You were signed out on your other devices.");
+    } finally {
+      setPwSaving(false);
+    }
   }
 
   async function exportData() {
@@ -421,11 +432,14 @@ function PrivacyTab() {
           <CardTitle className="flex items-center gap-2">
             <KeyRound className="h-4 w-4" /> Change password
           </CardTitle>
-          <CardDescription>Use a strong password you don&apos;t use anywhere else.</CardDescription>
+          <CardDescription>Use a strong password you don&apos;t use anywhere else. Changing it signs you out on your other devices.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={changePassword} className="grid max-w-lg gap-4">
-            <Field label="New password" htmlFor="pw-next">
+            <Field label="Current password" htmlFor="pw-current">
+              <Input id="pw-current" type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
+            </Field>
+            <Field label="New password" htmlFor="pw-next" hint="At least 8 characters with a letter and a number.">
               <Input id="pw-next" type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
             </Field>
             <Field label="Confirm new password" htmlFor="pw-confirm" error={pwError}>

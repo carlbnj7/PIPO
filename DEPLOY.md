@@ -25,8 +25,10 @@ For **C**, type any long random mix, like `pipo7Kq2mZ9xW4vT8nR3bL6yH1cF5dJ0sA`. 
 6. Do the same with `supabase/migrations/20261211000000_friends_shared_goals.sql` (friends and shared goals).
 7. Then `supabase/migrations/20261212000000_bill_schedules.sql` (bill repeat options).
 8. Then `supabase/migrations/20261213000000_bill_installments.sql` (installment bills).
-9. And last, `supabase/migrations/20261214000000_installment_alerts.sql` (installment reminders).
-10. Go to **Project Settings** (the gear icon), then **API**. Write down the **Project URL** as **A** and the **anon public** key as **B**.
+9. Then `supabase/migrations/20261214000000_installment_alerts.sql` (installment reminders).
+10. And last, `supabase/migrations/20261216000000_security_hardening.sql` (extra safety locks).
+11. Go to **Authentication**, then **Providers**, then **Email**. Set **Minimum password length** to `8` and **Password requirements** to **Letters and digits**. Turn on **Require current password when updating**, then click **Save**.
+12. Go to **Project Settings** (the gear icon), then **API**. Write down the **Project URL** as **A** and the **anon public** key as **B**.
 
 ## Step 2 — Website (Vercel)
 

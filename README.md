@@ -78,7 +78,7 @@ npm test           # unit tests
 ## Supabase setup
 
 1. **Create a project** at <https://supabase.com/dashboard> (free tier).
-2. **Run the migrations, in order.** Open **SQL Editor → New query**, paste the full contents of `supabase/migrations/20261206000000_initial_schema.sql` and click **Run**. Then do the same with `supabase/migrations/20261206010000_push_notifications.sql`, `supabase/migrations/20261211000000_friends_shared_goals.sql`, `supabase/migrations/20261212000000_bill_schedules.sql`, `supabase/migrations/20261213000000_bill_installments.sql` and `supabase/migrations/20261214000000_installment_alerts.sql`.
+2. **Run the migrations, in order.** Open **SQL Editor → New query**, paste the full contents of `supabase/migrations/20261206000000_initial_schema.sql` and click **Run**. Then do the same with `supabase/migrations/20261206010000_push_notifications.sql`, `supabase/migrations/20261211000000_friends_shared_goals.sql`, `supabase/migrations/20261212000000_bill_schedules.sql`, `supabase/migrations/20261213000000_bill_installments.sql`, `supabase/migrations/20261214000000_installment_alerts.sql` and `supabase/migrations/20261216000000_security_hardening.sql`.
    This creates all tables, RLS policies, triggers, RPC functions and the `avatars` storage bucket.
    If you use the Supabase CLI, `supabase link` followed by `supabase db push` does the same.
 3. **Get your keys** from **Project Settings → API**:
@@ -90,7 +90,8 @@ npm test           # unit tests
      - `http://localhost:3000/auth/callback`
      - `https://YOUR-APP.vercel.app/auth/callback`
      - `https://YOUR-APP.vercel.app/**` (optional, convenient for preview deployments)
-5. **Email confirmation** is optional. With **Authentication → Providers → Email → Confirm email** turned on, new users must click the email link, which goes to `/auth/callback` and then to onboarding. With it off, users go straight to onboarding.
+5. **Password rules**: in **Authentication → Providers → Email**, set the minimum length to `8`, password requirements to **Letters and digits**, and turn on **Require current password when updating**. The app asks for the same rules, and Settings sends the current password when you change it.
+6. **Email confirmation** is optional. With **Authentication → Providers → Email → Confirm email** turned on, new users must click the email link, which goes to `/auth/callback` and then to onboarding. With it off, users go straight to onboarding.
    - The built-in Supabase mailer has a low hourly limit. For real use, add your own SMTP server under **Authentication → SMTP**.
    - If you customise the email templates to use a token hash, point them to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` (or `type=recovery` for password resets).
 
@@ -152,10 +153,14 @@ Follow **[DEPLOY.md](DEPLOY.md)**: five short steps, browser only.
 - **Friends and shared goals** open only what's shared: members of a shared goal can read that goal and its contributions, nothing else. Other people's profiles are never readable directly; search returns only name, @username and photo, and people can turn off name search. Friend requests and invites go through `security definer` functions that check friendship and ownership. You can only add contributions in your own name and only withdraw what you put in (enforced in the database, with the goal row locked).
 - Composite foreign keys `(id, user_id)` mean a row can never point to another user's goal, bill or budget, even through a crafted request.
 - The RPC functions run as `security invoker`, so RLS still applies inside them.
-- Storage: users can read and write only `avatars/<their-user-id>/…`.
+- Signed-out visitors have no table access at all (a second lock behind RLS), and money functions need a signed-in user.
+- Storage: users can upload, list and delete only `avatars/<their-user-id>/…`. Nobody can list other people's photos. A profile photo must be your own upload (checked by the database), so it can't point to a tracking image on another site.
+- Notification links can only open pages inside PIPO (checked by the database and by the service worker).
+- Sign-in redirects (`?next=`) only go to paths on this site, and the login page shows only its own error messages, never text from the link.
+- Changing your password needs your current password (checked by Supabase) and signs you out on your other devices. Passwords need 8+ characters with a letter and a number, on the server too.
 - CSV exports are protected against spreadsheet formula injection.
 - Next.js middleware refreshes the session and protects every app route. The server double-checks access as well.
-- Security headers are set: no framing, nosniff and a strict referrer policy.
+- Security headers are set: a Content Security Policy (code, images and data only from PIPO and your Supabase project), HSTS, no framing, nosniff, a strict referrer policy and a cross-origin opener policy.
 - The service worker never caches financial data or Supabase responses. Only built assets, icons and the offline page are cached on the device.
 - Push subscriptions are owner-only (RLS). The dispatch endpoint requires a shared secret, and the database config holding it lives in a private schema that the API can't reach.
 

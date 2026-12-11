@@ -32,6 +32,15 @@ export function friendlyError(error: unknown): string {
   if (message.includes("budget_categories_budget_id_category_key")) {
     return "This category already has a limit for this month.";
   }
+  if (message.includes("profiles_avatar_url_own")) {
+    return "Profile photos must be uploaded in PIPO. Try uploading it again.";
+  }
+  if (/Password should|weak password|weak_password/i.test(message)) {
+    return "Use at least 8 characters with a letter and a number.";
+  }
+  if (/reauthenticat/i.test(message)) {
+    return "For your safety, enter your current password again.";
+  }
   if (message.includes("Failed to fetch") || message.includes("NetworkError")) {
     return "Can't reach the server. Check your connection and try again.";
   }
