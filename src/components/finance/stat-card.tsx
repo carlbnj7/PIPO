@@ -50,13 +50,13 @@ export function StatCard({
     <Card
       className={cn(
         "relative overflow-hidden p-4 transition-shadow sm:p-5",
-        primary && "border-white/10 bg-gradient-to-br from-emerald-700 via-brand-dark to-[#042f24] text-white dark:border-emerald-800/50",
+        primary && "border-white/10 bg-gradient-to-br from-brand-strong via-brand-dark to-brand-deeper text-white dark:border-brand-strong/40",
         className,
       )}
     >
       {primary && <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-primary/25 blur-2xl" aria-hidden />}
       <div className="flex items-start justify-between gap-2">
-        <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl sm:h-10 sm:w-10", primary ? "bg-white/10 text-emerald-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]" : "bg-primary/10 text-primary")}>
+        <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl sm:h-10 sm:w-10", primary ? "bg-white/10 text-brand-light shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]" : "bg-primary/10 text-primary")}>
           <Icon className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden />
         </span>
         {change !== undefined && (
@@ -64,7 +64,7 @@ export function StatCard({
             className={cn(
               "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold sm:px-2 sm:text-xs",
               primary
-                ? "bg-white/10 text-emerald-200"
+                ? "bg-white/10 text-brand-pale"
                 : good
                   ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
                   : bad
@@ -77,11 +77,11 @@ export function StatCard({
           </span>
         )}
       </div>
-      <p className={cn("mt-3 text-xs font-medium sm:mt-4 sm:text-sm", primary ? "text-emerald-100/80" : "text-muted-foreground")}>{label}</p>
+      <p className={cn("mt-3 text-xs font-medium sm:mt-4 sm:text-sm", primary ? "text-brand-pale/80" : "text-muted-foreground")}>{label}</p>
       <p className={cn("mt-1 font-bold tracking-tight tabular", primary ? "text-3xl sm:text-2xl" : "text-lg min-[400px]:text-xl sm:text-2xl")}>
         <Amount value={value} />
       </p>
-      {hint && <p className={cn("mt-1.5 text-[11px] leading-snug sm:text-xs", primary ? "text-emerald-100/70" : "text-muted-foreground")}>{hint}</p>}
+      {hint && <p className={cn("mt-1.5 text-[11px] leading-snug sm:text-xs", primary ? "text-brand-pale/70" : "text-muted-foreground")}>{hint}</p>}
     </Card>
   );
 }

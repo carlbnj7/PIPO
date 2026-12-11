@@ -6,34 +6,21 @@
 
 @layer base {
   :root {
-    /* Soft ambient light behind the glass (page background and the intro screen). */
-    --ambient-light:
-      radial-gradient(38rem 30rem at -5% -5%, rgba(16, 185, 129, 0.22), transparent 62%),
-      radial-gradient(32rem 26rem at 105% 8%, rgba(56, 189, 248, 0.16), transparent 62%),
-      radial-gradient(36rem 30rem at 90% 105%, rgba(245, 158, 11, 0.14), transparent 62%),
-      radial-gradient(30rem 28rem at 5% 95%, rgba(236, 72, 153, 0.09), transparent 62%);
-    /* PIPO palette — background #F8FAFC, text #0F172A / #64748B, primary #10B981 */
+    /* PIPO palette — background #F8FAFC, text #0F172A / #64748B (brand colors: see Color themes) */
     --background: 210 40% 98%;
     --foreground: 222 47% 11%;
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    --primary: 160 84% 39%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 149 80% 90%;
-    --secondary-foreground: 164 86% 16%;
     --muted: 210 40% 96%;
     --muted-foreground: 215 16% 47%;
-    --accent: 152 76% 95%;
-    --accent-foreground: 164 86% 16%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
     --warning: 38 92% 50%;
     --warning-foreground: 26 83% 14%;
     --border: 214 32% 91%;
     --input: 214 32% 88%;
-    --ring: 160 84% 39%;
     --income: 160 84% 36%;
     --expense: 0 72% 56%;
     --radius: 0.875rem;
@@ -46,37 +33,25 @@
     --glass-edge: 0 0% 100% / 0.75;
     --glass-sheen: rgba(255, 255, 255, 0.55);
     --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.35);
-    --glass-drop: 0 1px 1px rgba(15, 23, 42, 0.03), 0 12px 32px -14px rgba(6, 78, 59, 0.22);
+    --glass-drop: 0 1px 1px rgba(15, 23, 42, 0.03), 0 12px 32px -14px hsl(var(--brand-deep) / 0.22);
     --glass-outline: 0 0 0 1px rgba(15, 23, 42, 0.05);
   }
 
   .dark {
-    --ambient-light:
-      radial-gradient(38rem 30rem at -5% -5%, rgba(16, 185, 129, 0.2), transparent 62%),
-      radial-gradient(32rem 26rem at 105% 8%, rgba(14, 165, 233, 0.13), transparent 62%),
-      radial-gradient(36rem 30rem at 90% 105%, rgba(245, 158, 11, 0.08), transparent 62%),
-      radial-gradient(30rem 28rem at 5% 95%, rgba(168, 85, 247, 0.08), transparent 62%);
     --background: 222 47% 6%;
     --foreground: 210 40% 98%;
     --card: 222 40% 9%;
     --card-foreground: 210 40% 98%;
     --popover: 222 40% 10%;
     --popover-foreground: 210 40% 98%;
-    --primary: 160 72% 45%;
-    --primary-foreground: 164 86% 8%;
-    --secondary: 164 60% 16%;
-    --secondary-foreground: 149 80% 90%;
     --muted: 217 33% 14%;
     --muted-foreground: 215 20% 65%;
-    --accent: 164 50% 14%;
-    --accent-foreground: 149 80% 90%;
     --destructive: 0 72% 58%;
     --destructive-foreground: 0 0% 100%;
     --warning: 38 92% 55%;
     --warning-foreground: 26 83% 10%;
     --border: 217 33% 17%;
     --input: 217 33% 20%;
-    --ring: 160 72% 45%;
     --income: 160 72% 48%;
     --expense: 0 80% 66%;
     --chart-grid: 217 33% 17%;
@@ -89,6 +64,178 @@
     --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(255, 255, 255, 0.03);
     --glass-drop: 0 14px 36px -16px rgba(0, 0, 0, 0.7);
     --glass-outline: 0 0 0 1px rgba(0, 0, 0, 0.25);
+  }
+
+  /* ---- Color themes --------------------------------------------------------
+     Ipon Green (default), Boracay Blue, Ube, Mango and Piggy Pink. Each sets the
+     brand colors for light and dark mode, the deep colors of hero panels, and the
+     four colors of the ambient light. The choice is saved on the device
+     (lib/color-themes.ts) and set on <html data-accent> before first paint. Any
+     element can preview a theme with data-accent (Settings uses this).
+     Income, expense, warnings and charts keep their own colors in every theme. */
+  :root,
+  [data-accent="green"] {
+    --primary: 160 84% 39%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 149 80% 90%;
+    --secondary-foreground: 164 86% 16%;
+    --accent: 152 76% 95%;
+    --accent-foreground: 164 86% 16%;
+    --ring: 160 84% 39%;
+    --brand-strong: 163 94% 24%;
+    --brand-deep: 164 86% 16%;
+    --brand-deeper: 165 84% 10%;
+    --brand-light: 156 72% 67%;
+    --brand-pale: 149 80% 90%;
+    --amb-1: 16 185 129;
+    --amb-2: 56 189 248;
+    --amb-3: 245 158 11;
+    --amb-4: 236 72 153;
+  }
+  .dark,
+  .dark[data-accent="green"],
+  .dark [data-accent="green"] {
+    --primary: 160 72% 45%;
+    --primary-foreground: 164 86% 8%;
+    --secondary: 164 60% 16%;
+    --secondary-foreground: 149 80% 90%;
+    --accent: 164 50% 14%;
+    --accent-foreground: 149 80% 90%;
+    --ring: 160 72% 45%;
+    --amb-2: 14 165 233;
+    --amb-4: 168 85 247;
+  }
+  [data-accent="ocean"] {
+    --primary: 200 98% 39%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 204 94% 94%;
+    --secondary-foreground: 202 80% 24%;
+    --accent: 204 100% 97%;
+    --accent-foreground: 202 80% 24%;
+    --ring: 200 98% 39%;
+    --brand-strong: 201 96% 32%;
+    --brand-deep: 202 80% 24%;
+    --brand-deeper: 204 80% 16%;
+    --brand-light: 199 95% 74%;
+    --brand-pale: 204 94% 94%;
+    --amb-1: 14 165 233;
+    --amb-2: 45 212 191;
+    --amb-3: 251 191 36;
+    --amb-4: 99 102 241;
+  }
+  .dark[data-accent="ocean"],
+  .dark [data-accent="ocean"] {
+    --primary: 198 93% 60%;
+    --primary-foreground: 204 80% 9%;
+    --secondary: 202 60% 17%;
+    --secondary-foreground: 204 94% 94%;
+    --accent: 202 50% 14%;
+    --accent-foreground: 204 94% 94%;
+    --ring: 198 93% 60%;
+  }
+  [data-accent="ube"] {
+    --primary: 262 83% 58%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 251 91% 95%;
+    --secondary-foreground: 264 67% 35%;
+    --accent: 250 100% 98%;
+    --accent-foreground: 264 67% 35%;
+    --ring: 262 83% 58%;
+    --brand-strong: 263 69% 42%;
+    --brand-deep: 261 73% 23%;
+    --brand-deeper: 266 75% 12%;
+    --brand-light: 252 95% 85%;
+    --brand-pale: 251 91% 95%;
+    --amb-1: 139 92 246;
+    --amb-2: 236 72 153;
+    --amb-3: 56 189 248;
+    --amb-4: 245 158 11;
+  }
+  .dark[data-accent="ube"],
+  .dark [data-accent="ube"] {
+    --primary: 255 92% 76%;
+    --primary-foreground: 265 70% 10%;
+    --secondary: 263 45% 20%;
+    --secondary-foreground: 251 91% 95%;
+    --accent: 263 40% 16%;
+    --accent-foreground: 251 91% 95%;
+    --ring: 255 92% 76%;
+  }
+  [data-accent="mango"] {
+    --primary: 21 90% 48%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 34 100% 92%;
+    --secondary-foreground: 15 75% 28%;
+    --accent: 33 100% 96%;
+    --accent-foreground: 15 75% 28%;
+    --ring: 21 90% 48%;
+    --brand-strong: 17 88% 30%;
+    --brand-deep: 16 80% 20%;
+    --brand-deeper: 15 75% 11%;
+    --brand-light: 46 97% 65%;
+    --brand-pale: 34 100% 92%;
+    --amb-1: 249 115 22;
+    --amb-2: 250 204 21;
+    --amb-3: 244 63 94;
+    --amb-4: 132 204 22;
+  }
+  .dark[data-accent="mango"],
+  .dark [data-accent="mango"] {
+    --primary: 27 96% 61%;
+    --primary-foreground: 20 80% 9%;
+    --secondary: 20 50% 17%;
+    --secondary-foreground: 34 100% 92%;
+    --accent: 20 40% 14%;
+    --accent-foreground: 34 100% 92%;
+    --ring: 27 96% 61%;
+  }
+  [data-accent="pink"] {
+    --primary: 333 71% 51%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 326 78% 95%;
+    --secondary-foreground: 336 69% 30%;
+    --accent: 327 73% 97%;
+    --accent-foreground: 336 69% 30%;
+    --ring: 333 71% 51%;
+    --brand-strong: 335 75% 32%;
+    --brand-deep: 336 72% 21%;
+    --brand-deeper: 338 72% 12%;
+    --brand-light: 327 87% 82%;
+    --brand-pale: 326 78% 95%;
+    --amb-1: 236 72 153;
+    --amb-2: 251 146 60;
+    --amb-3: 167 139 250;
+    --amb-4: 56 189 248;
+  }
+  .dark[data-accent="pink"],
+  .dark [data-accent="pink"] {
+    --primary: 329 86% 70%;
+    --primary-foreground: 336 70% 10%;
+    --secondary: 334 45% 19%;
+    --secondary-foreground: 326 78% 95%;
+    --accent: 334 40% 15%;
+    --accent-foreground: 326 78% 95%;
+    --ring: 329 86% 70%;
+  }
+
+  /* Soft ambient light behind the glass (page background and the intro screen).
+     Declared wherever a theme applies, so it picks up that theme's colors. */
+  :root,
+  [data-accent] {
+    --ambient-light:
+      radial-gradient(38rem 30rem at -5% -5%, rgb(var(--amb-1) / 0.22), transparent 62%),
+      radial-gradient(32rem 26rem at 105% 8%, rgb(var(--amb-2) / 0.16), transparent 62%),
+      radial-gradient(36rem 30rem at 90% 105%, rgb(var(--amb-3) / 0.14), transparent 62%),
+      radial-gradient(30rem 28rem at 5% 95%, rgb(var(--amb-4) / 0.09), transparent 62%);
+  }
+  .dark,
+  .dark[data-accent],
+  .dark [data-accent] {
+    --ambient-light:
+      radial-gradient(38rem 30rem at -5% -5%, rgb(var(--amb-1) / 0.2), transparent 62%),
+      radial-gradient(32rem 26rem at 105% 8%, rgb(var(--amb-2) / 0.13), transparent 62%),
+      radial-gradient(36rem 30rem at 90% 105%, rgb(var(--amb-3) / 0.08), transparent 62%),
+      radial-gradient(30rem 28rem at 5% 95%, rgb(var(--amb-4) / 0.08), transparent 62%);
   }
 
   * {

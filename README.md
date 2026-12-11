@@ -23,7 +23,7 @@ The app is complete and runs on a real backend. Your data lives in your own Supa
 | **Calculators** | 50/30/20 budget split, savings goal planner and compound-growth estimator. |
 | **Smart insights** | Rule-based insights computed from your own data. Each one explains how it was calculated. No AI service is used or implied. |
 | **Notifications** | Budget alerts, bill reminders, goal milestones and challenge updates, in the app and as **real phone notifications** (Web Push), even when PIPO is closed. A daily job sends bill reminders at 8 AM Manila time. |
-| **Settings** | Profile and avatar, currency, date format, theme (light, dark or system), hide-amounts privacy mode, notification preferences, password change, full data export (JSON and CSV), and account deletion. |
+| **Settings** | Profile and avatar, currency, date format, light, dark or system mode, five color themes (Ipon Green, Boracay Blue, Ube, Mango and Piggy Pink), hide-amounts privacy mode, notification preferences, password change, full data export (JSON and CSV), and account deletion. |
 
 **Installable app (PWA), built mainly for Android.** Install from Chrome for a home-screen icon, full-screen launch with a short PIPO intro while the app loads, app shortcuts (long-press the icon: Add expense, Add income, Goals, Bills), an offline screen and in-app update prompts.
 

@@ -22,6 +22,7 @@ import { AmountInput } from "@/components/finance/amount-input";
 import { Pipo } from "@/components/pipo/pipo";
 import { PushSettingsCard } from "@/components/pwa/push-controls";
 import { useGlassPreference } from "@/components/pwa/glass-preference";
+import { ColorThemePicker } from "./color-theme-picker";
 import { usePwa } from "@/components/pwa/pwa-provider";
 import { useSession } from "@/components/session-provider";
 import { createClient } from "@/lib/supabase/client";
@@ -188,7 +189,7 @@ function PreferencesTab() {
     <Card>
       <CardHeader>
         <CardTitle>Preferences</CardTitle>
-        <CardDescription>Currency, appearance and date format.</CardDescription>
+        <CardDescription>Currency, colors, appearance and date format.</CardDescription>
       </CardHeader>
       <CardContent className="grid max-w-lg gap-6">
         <Field label="Preferred currency" htmlFor="pr-cur" hint="Changes how amounts are displayed. Existing amounts are not converted.">
@@ -206,8 +207,8 @@ function PreferencesTab() {
           </Select>
         </Field>
         <div className="grid gap-2">
-          <p className="text-sm font-medium">Theme</p>
-          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Theme">
+          <p className="text-sm font-medium">Light or dark</p>
+          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Light or dark">
             {themes.map((t) => (
               <button
                 key={t.v}
@@ -221,6 +222,7 @@ function PreferencesTab() {
             ))}
           </div>
         </div>
+        <ColorThemePicker />
         <Row label="Liquid glass effects" description="Frosted, see-through surfaces. Turn off on older phones for smoother scrolling. Saved on this device." htmlFor="pr-glass">
           <Switch id="pr-glass" checked={glass} onCheckedChange={setGlass} />
         </Row>

@@ -26,10 +26,14 @@ const config: Config = {
         card: { DEFAULT: "hsl(var(--card))", foreground: "hsl(var(--card-foreground))" },
         income: "hsl(var(--income))",
         expense: "hsl(var(--expense))",
+        // Follow the color theme (see "Color themes" in globals.css).
         brand: {
-          DEFAULT: "#10B981",
-          dark: "#064E3B",
-          mint: "#D1FAE5",
+          DEFAULT: "hsl(var(--primary) / <alpha-value>)",
+          strong: "hsl(var(--brand-strong) / <alpha-value>)",
+          dark: "hsl(var(--brand-deep) / <alpha-value>)",
+          deeper: "hsl(var(--brand-deeper) / <alpha-value>)",
+          light: "hsl(var(--brand-light) / <alpha-value>)",
+          pale: "hsl(var(--brand-pale) / <alpha-value>)",
         },
       },
       borderRadius: {

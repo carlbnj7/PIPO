@@ -20,7 +20,7 @@ export default function LandingPage() {
       <header className="sticky top-0 z-30 px-3 pt-safe">
         <div className="glass mx-auto mt-2 flex h-14 max-w-6xl items-center justify-between rounded-[22px] pl-3 pr-1.5 sm:pl-4">
         <Link href="/" className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_2px_6px_-2px_rgba(6,78,59,0.25)] dark:bg-white/10">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_2px_6px_-2px_hsl(var(--brand-deep)/0.25)] dark:bg-white/10">
             <Pipo still size={32} title="PIPO logo" />
           </span>
           PIPO
@@ -89,13 +89,13 @@ export default function LandingPage() {
         </section>
 
         <section className="mx-auto max-w-6xl px-5 py-16">
-          <div className="flex flex-col items-center gap-6 rounded-[32px] border border-white/10 bg-gradient-to-br from-emerald-700 via-brand-dark to-[#042f24] px-6 py-12 shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_20px_40px_-20px_rgba(6,78,59,0.6)] text-center text-white md:flex-row md:text-left">
+          <div className="flex flex-col items-center gap-6 rounded-[32px] border border-white/10 bg-gradient-to-br from-brand-strong via-brand-dark to-brand-deeper px-6 py-12 shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_20px_40px_-20px_hsl(var(--brand-deep)/0.6)] text-center text-white md:flex-row md:text-left">
             <Pipo action="idle" mood="excited" size={140} />
             <div className="flex-1">
               <h2 className="text-2xl font-bold sm:text-3xl">Small savings, big dreams.</h2>
-              <p className="mt-2 text-emerald-100/80">Create your free account and set your first Ipon Goal in under a minute.</p>
+              <p className="mt-2 text-brand-pale/80">Create your free account and set your first Ipon Goal in under a minute.</p>
             </div>
-            <Button asChild size="lg" className="bg-white text-brand-dark hover:bg-emerald-50">
+            <Button asChild size="lg" className="bg-white text-brand-dark hover:bg-brand-pale">
               <Link href="/register">Create free account</Link>
             </Button>
           </div>

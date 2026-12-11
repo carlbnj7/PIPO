@@ -51,21 +51,21 @@ function SavingsCalculator() {
           </Field>
         </CardContent>
       </Card>
-      <Card className="bg-brand-dark text-white dark:bg-emerald-950">
+      <Card className="bg-brand-dark text-white dark:bg-brand-deeper">
         <CardHeader>
           <CardTitle>Your plan</CardTitle>
-          <CardDescription className="text-emerald-100/70">Amounts are rounded up to the centavo so you always reach the target.</CardDescription>
+          <CardDescription className="text-brand-pale/70">Amounts are rounded up to the centavo so you always reach the target.</CardDescription>
         </CardHeader>
         <CardContent>
           {!plan ? (
-            <p className="text-sm text-emerald-100/80">Enter a target greater than zero, your current savings and a date.</p>
+            <p className="text-sm text-brand-pale/80">Enter a target greater than zero, your current savings and a date.</p>
           ) : plan.reached ? (
             <p className="text-lg font-semibold">You&apos;ve already reached this target!</p>
           ) : plan.overdue || plan.perDay === null ? (
-            <p className="text-sm text-emerald-100/80">Pick a date in the future.</p>
+            <p className="text-sm text-brand-pale/80">Pick a date in the future.</p>
           ) : (
             <div className="grid gap-3">
-              <p className="text-sm text-emerald-100/80">
+              <p className="text-sm text-brand-pale/80">
                 Remaining: <Amount value={plan.remaining} className="font-semibold text-white" /> over {plan.daysLeft} day{plan.daysLeft === 1 ? "" : "s"}
               </p>
               {[
@@ -76,7 +76,7 @@ function SavingsCalculator() {
                 <div key={r.l} className="flex items-center justify-between rounded-2xl bg-white/10 px-4 py-3">
                   <div>
                     <p className="text-sm font-medium">{r.l}</p>
-                    <p className="text-xs text-emerald-100/70">for {r.n}</p>
+                    <p className="text-xs text-brand-pale/70">for {r.n}</p>
                   </div>
                   <p className="text-xl font-bold">
                     <Amount value={r.v} />
