@@ -263,10 +263,11 @@ function NotificationsTab() {
   const { prefs, updatePrefs } = useSession();
   const items: { key: keyof UserPreferences; label: string; description: string }[] = [
     { key: "notify_budget", label: "Budget alerts", description: "When a budget reaches 70%, 90% or is exceeded" },
-    { key: "notify_bills", label: "Bill reminders", description: "Upcoming and overdue bills, installment payments and paid-off alerts" },
+    { key: "notify_bills", label: "Bill and subscription reminders", description: "Upcoming and overdue bills, subscription renewals, installment payments and paid-off alerts" },
     { key: "notify_goals", label: "Goal milestones", description: "25/50/75% milestones and completed goals" },
     { key: "notify_challenges", label: "Challenge updates", description: "Milestones and completed challenges" },
-    { key: "notify_summary", label: "Monthly summary", description: "A recap of last month's income and expenses" },
+    { key: "notify_splits", label: "Hatian (split bills)", description: "When a friend splits a bill with you, pays you back, confirms your payment or sends a reminder" },
+    { key: "notify_summary", label: "Monthly recap", description: "When your recap of last month is ready: where your money went and your wins" },
   ];
   return (
     <Card>
@@ -286,7 +287,7 @@ function NotificationsTab() {
           </React.Fragment>
         ))}
         <Separator />
-        <Row label="Remind me about bills" description="Days before the due date" htmlFor="n-days">
+        <Row label="Remind me about bills" description="Days before a bill or subscription is due" htmlFor="n-days">
           <Select value={String(prefs.bill_reminder_days)} onValueChange={(v) => updatePrefs({ bill_reminder_days: Number(v) })} disabled={!prefs.notify_bills}>
             <SelectTrigger id="n-days" className="w-32">
               <SelectValue />
@@ -348,8 +349,10 @@ function PrivacyTab() {
       const tables = [
         "profiles", "user_preferences", "transactions", "savings_goals", "savings_contributions", "budgets", "budget_categories",
         "bills", "bill_payments", "income_schedules", "savings_challenges", "challenge_progress", "notifications",
+        "splits", "split_shares",
       ] as const;
       // Your own rows only: shared goals also make friends' goal entries readable.
+      // Splits and their shares are the ones you're in (yours and the ones friends added you to).
       const results = await Promise.all(
         tables.map((t) =>
           t === "savings_goals" || t === "savings_contributions" ? sb.from(t).select("*").eq("user_id", userId) : t === "profiles" ? sb.from(t).select("*").eq("id", userId) : sb.from(t).select("*"),

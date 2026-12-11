@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { format, startOfMonth, subMonths, subWeeks } from "date-fns";
-import { ArrowDownLeft, ArrowRight, CalendarClock, Landmark, PiggyBank, Plus, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowRight, CalendarClock, CalendarHeart, Landmark, PiggyBank, Plus, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -119,6 +119,24 @@ export function DashboardView() {
           </Button>
         </div>
       </div>
+
+      {/* In the first week of a month, point to last month's recap (only if there's something in it). */}
+      {new Date().getDate() <= 7 && s && (money(s.income_prev_month) > 0 || money(s.expense_prev_month) > 0) && (
+        <Link
+          href={`/recap?month=${format(subMonths(new Date(), 1), "yyyy-MM")}`}
+          className="mb-4 flex items-center gap-3 rounded-2xl border bg-primary/[0.06] p-4 transition-colors hover:bg-primary/10"
+          data-testid="recap-banner"
+        >
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
+            <CalendarHeart className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Your {format(subMonths(new Date(), 1), "MMMM")} recap is ready</span>
+            <span className="block text-xs text-muted-foreground">See where your money went and your wins for the month.</span>
+          </span>
+          <ArrowRight className="h-5 w-5 shrink-0 text-primary" />
+        </Link>
+      )}
 
       {/* Overview */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
@@ -344,6 +362,7 @@ export function DashboardView() {
                         <p className={cn("text-xs", d < 0 ? "font-semibold text-destructive" : d <= 3 ? "text-warning" : "text-muted-foreground")}>
                           {relativeDue(b.due_date)}
                           {b.payments_total != null && ` · ${Math.min(b.payments_made + 1, b.payments_total)} of ${b.payments_total}`}
+                          {b.kind === "subscription" && " · Subscription"}
                         </p>
                       </div>
                       <Amount value={b.amount} className="text-sm font-semibold" />

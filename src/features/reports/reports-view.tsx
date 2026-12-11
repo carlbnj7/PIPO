@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { differenceInCalendarDays, endOfMonth, format, parseISO, startOfMonth, subMonths, subWeeks } from "date-fns";
-import { Download, FileSpreadsheet } from "lucide-react";
+import { CalendarHeart, Download, FileSpreadsheet } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -134,21 +135,28 @@ export function ReportsView() {
         title="Reports & analytics"
         description="Understand where your money goes."
         actions={
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline">
-                <Download /> Export CSV
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={exportTransactions} disabled={!txs.data?.length}>
-                <FileSpreadsheet /> Transactions in range
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={exportReport} disabled={cashflow.isLoading}>
-                <FileSpreadsheet /> Report summary
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex gap-2">
+            <Button variant="secondary" asChild>
+              <Link href="/recap">
+                <CalendarHeart /> Monthly recap
+              </Link>
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline">
+                  <Download /> Export CSV
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={exportTransactions} disabled={!txs.data?.length}>
+                  <FileSpreadsheet /> Transactions in range
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={exportReport} disabled={cashflow.isLoading}>
+                  <FileSpreadsheet /> Report summary
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         }
       />
 

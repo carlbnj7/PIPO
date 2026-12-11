@@ -5,8 +5,9 @@ import { supabase, unwrap } from "./core";
 import { useSession } from "@/components/session-provider";
 import type {
   Bill, BillPayment, Budget, BudgetCategory, CashflowPoint, CategoryTotal, ChallengeProgress, FinancialSummary,
-  IncomeSchedule, SavingsChallenge, SavingsContribution, SavingsFlowPoint, SavingsGoal, Transaction, AppNotification,
+  IncomeSchedule, MonthRecap, SavingsChallenge, SavingsContribution, SavingsFlowPoint, SavingsGoal, Transaction, AppNotification,
 } from "@/lib/types";
+import { todayISO } from "@/lib/dates";
 
 export function useSummary(month: string) {
   return useQuery({
@@ -204,6 +205,25 @@ export function useActivityCounts() {
       ]);
       for (const r of [tx, deposits, budgets, payments]) if (r.error) throw new Error(r.error.message);
       return { transactions: tx.count ?? 0, deposits: deposits.count ?? 0, budgets: budgets.count ?? 0, billPayments: payments.count ?? 0 };
+    },
+  });
+}
+
+/** Numbers for the monthly recap (your own data only). */
+export function useMonthRecap(month: string) {
+  return useQuery({
+    queryKey: ["recap", month],
+    queryFn: async () => unwrap(await supabase().rpc("get_month_recap", { p_month: month, p_today: todayISO() })) as MonthRecap,
+  });
+}
+
+/** The month of your first transaction, so the recap knows how far back to go. */
+export function useFirstActivityMonth() {
+  return useQuery({
+    queryKey: ["first-activity"],
+    queryFn: async () => {
+      const rows = unwrap(await supabase().from("transactions").select("date").order("date", { ascending: true }).limit(1)) as { date: string }[];
+      return rows[0] ? `${rows[0].date.slice(0, 7)}-01` : null;
     },
   });
 }

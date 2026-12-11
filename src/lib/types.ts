@@ -31,6 +31,7 @@ export interface UserPreferences {
   notify_goals: boolean;
   notify_challenges: boolean;
   notify_summary: boolean;
+  notify_splits: boolean;
   bill_reminder_days: number;
 }
 
@@ -46,6 +47,8 @@ export interface Transaction {
   notes: string | null;
   bill_id: string | null;
   income_schedule_id: string | null;
+  /** set when PIPO added this expense for your share of a split bill */
+  split_share_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -100,9 +103,15 @@ export interface BudgetCategory {
 
 export type Recurrence = "once" | "weekly" | "monthly" | "yearly" | "custom";
 
+export type BillKind = "bill" | "subscription";
+
 export interface Bill {
   id: string;
   user_id: string;
+  /** "subscription" for Netflix, Spotify, load… (shown on the Subscriptions page) */
+  kind: BillKind;
+  /** subscription icon key, see lib/finance/subscriptions.ts */
+  icon: string | null;
   name: string;
   amount: Money;
   category: string;
@@ -194,7 +203,9 @@ export type NotificationType =
   | "friend_request"
   | "friend_accepted"
   | "goal_invite"
-  | "goal_activity";
+  | "goal_activity"
+  | "split_request"
+  | "split_activity";
 
 export interface AppNotification {
   id: string;
@@ -282,4 +293,74 @@ export interface GoalInvite {
   owner_username: string;
   owner_avatar: string | null;
   invited_at: string;
+}
+
+// ---------------------------------------------------------------------------
+// Hatian (split bills)
+// ---------------------------------------------------------------------------
+export type SplitShareStatus = "unpaid" | "paid" | "received";
+
+export interface Split {
+  id: string;
+  /** the person who paid the whole bill */
+  created_by: string;
+  title: string;
+  total_amount: Money;
+  category: string;
+  date: string;
+  notes: string | null;
+  settled_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SplitShare {
+  id: string;
+  split_id: string;
+  /** a PIPO friend (or the payer); null for someone added by name */
+  user_id: string | null;
+  guest_name: string | null;
+  amount: Money;
+  status: SplitShareStatus;
+  paid_at: string | null;
+  received_at: string | null;
+  reminded_at: string | null;
+  created_at: string;
+}
+
+export interface SplitPerson extends PersonBasics {
+  user_id: string;
+}
+
+// ---------------------------------------------------------------------------
+// Monthly recap (public.get_month_recap)
+// ---------------------------------------------------------------------------
+export interface MonthRecap {
+  month: string;
+  is_complete: boolean;
+  days_counted: number;
+  income: Money;
+  expense: Money;
+  tx_count: number;
+  expense_count: number;
+  prev_income: Money;
+  prev_expense: Money;
+  top_categories: { category: string; total: Money; tx_count: number }[];
+  biggest_expense: { title: string; amount: Money; category: string; date: string } | null;
+  biggest_income: { title: string; amount: Money; category: string; date: string } | null;
+  no_spend_days: number;
+  busiest_day: { day: string; total: Money } | null;
+  goal_deposits: Money;
+  goal_withdrawals: Money;
+  goals_completed: string[];
+  budget: { total: Money; categories: number; categories_within: number } | null;
+  bills_paid: number;
+  bills_total: Money;
+  bills_on_time: number;
+  subscriptions_paid: number;
+  subscriptions_total: Money;
+  split_received: Money;
+  split_paid: Money;
+  challenge_checkins: number;
+  challenge_saved: Money;
 }

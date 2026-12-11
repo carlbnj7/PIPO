@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { format, parseISO } from "date-fns";
-import { CalendarCheck, CheckCircle2, ListChecks, MoreHorizontal, Pencil, Plus, Repeat, RotateCcw, Trash2 } from "lucide-react";
+import { CalendarCheck, CheckCircle2, ChevronRight, ListChecks, MoreHorizontal, Pencil, Plus, Repeat, RotateCcw, Trash2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +23,8 @@ import { useFinanceAction } from "@/lib/queries/mutation";
 import { describeInstallment, describeSchedule, installmentEnd } from "@/lib/finance/recurrence";
 import { Progress } from "@/components/ui/progress";
 import { daysUntil, relativeDue } from "@/lib/dates";
-import { sumMoney } from "@/lib/money";
+import { fromCents, sumMoney } from "@/lib/money";
+import { subscriptionTotals } from "@/lib/finance/subscriptions";
 import { cn } from "@/lib/utils";
 import type { Bill, BillPayment } from "@/lib/types";
 
@@ -99,8 +101,14 @@ function BillRow({ bill, onPay, onEdit, onDelete }: { bill: Bill; onPay: () => v
 
 export function BillsView() {
   const fmt = useDateFormat();
-  const { data: bills = [], isLoading, error, refetch } = useBills();
-  const { data: payments = [] } = useBillPayments();
+  const { data: allBills = [], isLoading, error, refetch } = useBills();
+  const { data: allPayments = [] } = useBillPayments();
+  // Subscriptions live on their own page.
+  const subs = allBills.filter((b) => b.kind === "subscription");
+  const bills = allBills.filter((b) => b.kind !== "subscription");
+  const billIds = new Set(bills.map((b) => b.id));
+  const payments = allPayments.filter((p) => billIds.has(p.bill_id));
+  const subTotals = subscriptionTotals(subs);
   const [editor, setEditor] = React.useState<{ open: boolean; bill: Bill | null; kind?: BillKind }>({ open: false, bill: null });
   const [paying, setPaying] = React.useState<Bill | null>(null);
   const [deleting, setDeleting] = React.useState<Bill | null>(null);
@@ -169,6 +177,25 @@ export function BillsView() {
         </Card>
       </div>
 
+      <Link href="/subscriptions" className="mb-4 flex items-center gap-3 rounded-2xl border bg-card p-4 transition-colors hover:bg-muted/60" data-testid="subs-link">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+          <Repeat className="h-5 w-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">Subscriptions</span>
+          <span className="block text-xs text-muted-foreground">
+            {subTotals.count > 0 ? (
+              <>
+                {subTotals.count} running · about <Amount value={fromCents(subTotals.monthlyCents)} /> a month
+              </>
+            ) : (
+              "Netflix, Spotify, load and other repeating costs have their own page"
+            )}
+          </span>
+        </span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+      </Link>
+
       {isLoading ? (
         <Skeleton className="h-80 rounded-2xl" />
       ) : error ? (
@@ -177,7 +204,7 @@ export function BillsView() {
         <Card>
           <EmptyState
             title="No bills yet"
-            description="Add your electricity, water, internet, rent or subscriptions. PIPO will remind you before they're due."
+            description="Add your electricity, water, internet, rent or tuition. PIPO will remind you before they're due."
             action={
               <Button onClick={() => setEditor({ open: true, bill: null })}>
                 <Plus /> Add your first bill

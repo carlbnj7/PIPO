@@ -209,7 +209,7 @@ export function BillDialog({ open, onOpenChange, bill, kind = "regular" }: { ope
                     </button>
                   ))
                 : BILL_TEMPLATES.map((t) => (
-                    <button key={t} type="button" onClick={() => setForm((f) => ({ ...f, name: t, category: t === "Tuition" ? "Education" : t.includes("Subscription") ? "Entertainment" : "Bills and Utilities" }))} className="rounded-full border px-3 py-1 text-xs font-medium hover:bg-muted">
+                    <button key={t} type="button" onClick={() => setForm((f) => ({ ...f, name: t, category: t === "Tuition" ? "Education" : "Bills and Utilities" }))} className="rounded-full border px-3 py-1 text-xs font-medium hover:bg-muted">
                       {t}
                     </button>
                   ))}

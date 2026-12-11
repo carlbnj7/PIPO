@@ -94,4 +94,4 @@ export const GOAL_TEMPLATES: { name: string; icon: string; color: string; target
   { name: "Personal Savings", icon: "piggy-bank", color: "#EC4899", target: 10000 },
 ];
 
-export const BILL_TEMPLATES = ["Electricity", "Water", "Internet", "Rent", "Mobile Plan", "Streaming Subscription", "Tuition"];
+export const BILL_TEMPLATES = ["Electricity", "Water", "Internet", "Rent", "Mobile Plan", "Tuition"];

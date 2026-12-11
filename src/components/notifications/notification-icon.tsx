@@ -1,4 +1,4 @@
-import { AlertTriangle, BadgeCheck, Bell, CalendarClock, HandCoins, PartyPopper, PiggyBank, Trophy, FileBarChart, OctagonAlert, UserCheck, UserPlus, UsersRound, type LucideIcon } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Bell, CalendarClock, HandCoins, Handshake, Split, PartyPopper, PiggyBank, Trophy, FileBarChart, OctagonAlert, UserCheck, UserPlus, UsersRound, type LucideIcon } from "lucide-react";
 import type { NotificationType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +16,8 @@ const MAP: Record<NotificationType, { icon: LucideIcon; className: string }> = {
   friend_accepted: { icon: UserCheck, className: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400" },
   goal_invite: { icon: UsersRound, className: "bg-pink-100 text-pink-700 dark:bg-pink-500/15 dark:text-pink-400" },
   goal_activity: { icon: HandCoins, className: "bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-400" },
+  split_request: { icon: Split, className: "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400" },
+  split_activity: { icon: Handshake, className: "bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-400" },
   system: { icon: Bell, className: "bg-slate-100 text-slate-700 dark:bg-slate-500/15 dark:text-slate-300" },
 };
 
